@@ -110,7 +110,7 @@ Agent 会按 skill 定义的流程推进：项目简报 → 故事大纲 → 角
 |---|---|---|
 | ![ui-video](https://raw.githubusercontent.com/fengyungithub/dsh-short-video-studio/main/examples/ui/ui-video.png) | ![ui-image-t2i](https://raw.githubusercontent.com/fengyungithub/dsh-short-video-studio/main/examples/ui/ui-image-t2i.png) | ![ui-image-i2i](https://raw.githubusercontent.com/fengyungithub/dsh-short-video-studio/main/examples/ui/ui-image-i2i.png) |
 
-视频条：类型 **r2v（参考图）/ i2v（首/末帧）** · 档位 **来自档位矩阵**（能力有几个档、每档长边与耗时全部读注册表 —— UI 不预设档位数量与名称，默认取该能力首个可用档）——**矩阵未加载时不猜档位，命令行也不拼 `tier=`（交给服务端按清单解析）**，并显示解析到的实现 id、加速标记与缺节点告警 · 比例 · 时长，参考图/首帧/末帧可上传画布节点。图片条：类型 **文生图 / 图生图**——t2i 选比例（1344 长边）+ 张数；i2i 传**单张参考图**（尺寸跟随参考图）、档位默认 **quality**、可出 1–4 张。
+视频条：类型 **r2v（参考图）/ i2v（首/末帧）** · 档位 **来自档位矩阵**（能力有几个档、每档长边与耗时全部读注册表 —— UI 不预设档位数量与名称，默认取该能力首个可用档）——**矩阵未加载时不猜档位，命令行也不拼 `tier=`（交给服务端按清单解析）**，并显示解析到的实现 id、加速标记与缺节点告警 · 比例 · 时长，参考图/首帧/末帧可上传画布节点。图片条：类型 **文生图 / 图生图**——t2i 选比例（1344 长边）+ 张数；i2i 传 **1–4 张参考图**（多图＝换装 / 人像+服装等参考组合）（尺寸跟随参考图）、档位默认 **quality**、可出 1–4 张。
 
 ## 架构概览
 

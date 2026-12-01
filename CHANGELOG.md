@@ -5,6 +5,15 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### v1.20.0 — 图生图支持多参考图（1–4 张，换装可用）
+
+> **修复**：`image.image2image` 的实现层一直支持多图（导入清单声明 `refs → image${i+1}`、runner 按数组循环上传），但工具入口与界面都只放 1 张，导致「人像 + 服装」这类多图参考（换装）无法使用。
+
+- **`comfy_generate_image` 新增 `ref_nodes`（数组，≤4）**：不传=文生图，传 1 张=参考改绘，传多张=多图参考；执行时自动切 `image.image2image`。
+- **图片条 UI（i2i）支持 1–4 张参考图**：追加而非替换、去重、上限 4，满 4 张提示；命令行仍为 `refs=id1,id2,` 拼接。
+- **修 `smoke-tier-resolution` 假失败**：测试的假探针只认少数节点类，用户导入的自定义清单（声明 `ArkVideo` 等）会被判成未注册节点；测试改为只跑内置清单（`_source !== 'user'`）。
+- 文档同步：`README` / `USER-MANUAL` / `skills/image-generate` 从「单张参考图」改为「1–4 张」。
+
 ### v1.19.0 — 创作批准门（approval gate）· 审计补卡片检查
 
 > **修复**：角色卡锁定、场景卡锁定、镜头表批准、分镜批准、门 3 片段批准此前只是 SKILL.md 里的文字纪律，agent 跳过完全合法（实测会话 `ff621764`：6 张角色卡前后 0 次 ask，`audit:session` 仍 7/7）。本版把「用户已人工批准」落成 `project.approvals`，并在推进下一步前做代码硬校验。
