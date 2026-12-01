@@ -26,7 +26,11 @@
 | 镜头表 `音频与对白轨.口型` | `detailed_description` 显式写明「mouth-open: 说话人 / mouth-closed: 其余角色」；旁白用官方句式「says in an off-screen voiceover … while his lips remain completely closed」 |
 | 镜头表 `音频与对白轨.音效` | `overall_soundscape`（环境音、物理音、非语言人声，1–4 句） |
 | 项目简报 BGM 意图 / 情绪音乐 | `non_diegetic_music`（乐器、速度、节奏、动态；无则 `N/A`） |
+| 镜头表 `音频与对白轨.BGM` + 项目 `bgmMode` | `bgmMode=in-model` → 逐镜写入 `non_diegetic_music`（本镜 in/out/乐器/速度/对白下压低）；`none` → `N/A`；`separate`（下一期）→ `N/A` |
 | 镜头表 `字幕` 字段 | 对白进 `<d>`；**字幕在 `detailed_description` 的 `<d>` 对白附近以英文双引号 on-screen text 声明**（`a Chinese subtitle "字幕原文" is displayed centered at the bottom of the frame`），**不用末尾中文指令**（实测：六段式下末尾/内嵌中文指令均不烧录；英文 on-screen 声明 + quality 档正确烧录） |
+| 镜头表 `参考锚点.背景人物` | `detailed_description`：`exactly N` + 坐/站 + 衣色 + 虚化；无则写 `none/empty`（**不要写 `completely empty` 后又写有人**，自相矛盾）。未单独实测 |
+| 镜头表 `音频与对白轨.画面文案` | 与字幕同源同法的「画面内文案」写法：英文双引号 + `reading exactly "原文"` + 描边/对比 + 只给结束点；**与 `<d>` 字幕分开**，字幕选 `none` 时仍可单独声明 |
+| 签名道具（**无道具卡时**） | `detailed_description`：`<材质> <平面形状> with <唯一识别特征>，not a bottle, not an orb, not a cylinder`。A/B 实测：同一 seed 下从「圆头指状玉条/小瓶」变成「带缺角的矩形玉牌」；极端形状可加 `as thin as a coin` / `held face-on`。**只对无生命道具用否定**；道具已建卡时**不要**用否定去改卡里的形状（会把卡内容掰弯） |
 
 ### 1.1 续接镜（r2v + `continuity_from`）的额外要求
 
@@ -57,8 +61,18 @@
 - 段落用英文书写；**对白 / 歌词 / 画面可见文字保留原语言**，对白放 `<d>[语言] …</d>` 内。
 - 对白逐字保留（含标点），不翻译不改写；`<d>` 内只放语言标签与原文。
 - 参考标签（`<Subject N>` / `<Picture N>` / `<Video N>` / `<Audio N>`）跨节保持一致，不重复定义。
+- **r2v 里被参考的「内容」一律用 `<Subject N>`**；`<Picture N>` 只用于**引用来源图**（可以挂在 `<Subject N>` 的定义句中说明「来自 <Picture 1>」，见 ref-en §2），**不要**把 `<Picture N>` 当成被参考内容的标签。
 - 景别、镜头运动（类型 + 幅度 + 速度）、口型纪律全部写进 `detailed_description` / `integrated_multimodal_description`，不留到字段外。
-- 参考图硬规则：**角色卡形态随视频档位**（`fast` 单视图 / `balanced`·`quality` 三视图横排）、图内零文字、不把多张图临时拼成一张；需要更多角度时分别占不同 `ref_nodes` 槽位。
+- 参考图硬规则：**角色卡双版本**（每个角色先出三视图横排、再裁正面格当单视图；视频引用哪一版由 STEP 0 用户选择——项目档位 `fast` 只能单视图，`balanced` / `quality` 可选单视图或三视图；每镜显式 `ref_variant`）、图内零文字、不把多张图临时拼成一张；需要更多角度时分别占不同 `ref_nodes` 槽位。非 fast 档若命中参考图形态类污染，片型 skill 先传 `ref_variant=single` 重渲，再改 prompt。
+
+### 3.1 提示词库（三档同文，共用 quality）
+
+当前片型策略：先生成本镜的**完整 quality prompt**，再用 `canvas_write_prompt_bank` **逐字复制到 `fast` / `balanced` / `quality` 三段**。三档文本完全一致，换档只改变采样预算，不引入 prompt 差异。
+
+- 三段都要满足 H3 结构要求（Ref2VA 六段式 / I2VA·FL2VA 三段式 + 对齐指令），不能因为是 fast 段就省字段。
+- 不再为 fast / balanced 另写精简版；对白、字幕、口型纪律、关键动作三档完全一致。
+- 升档 / 降档复用同一个 `prompt_node`；工具按 tier 取段，但三段同文，所以不会读到另一套镜头计划。
+- 工具本身仍支持三段不同内容；如果以后要恢复按档位变体，只改 skill 策略和对应段即可。
 
 ## 4. 与片型 skill 的边界（项目级后缀）
 
@@ -85,3 +99,13 @@
 - 实测矩阵（各实现对「对白联动字幕 / 画面内文案」的表现、PDD 字幕实验与边界）：`docs/h3-prompt-integration.md` §5.4；
 - 画布实验节点：「A/B 实验结论」「PDD 字幕验证」「综合判断」；
 - 在册实现与可用性：`comfy_list_workflows`。
+
+## 6. 试镜 / 声线采样镜头（audition）
+
+试镜镜头的唯一用途是**给用户听、然后抽音轨做 `voice:` 参考**，不是成片镜头。它的 H3 结构与正片镜同源（Ref2VA 六段式），但有三条**加严**：
+
+1. **禁环境音与配乐**：`overall_soundscape: N/A` + `non_diegetic_music: N/A`，并在 `detailed_description` 正文写一句 "The recording is clean and dry: no room tone, no background noise, no music, no sound effects — only the voice."。原因：抽音轨时环境音/配乐会被一起抽进参考样本，污染音色条件。
+2. **还没有参考音频**：试镜阶段不要写 `<Audio N>`、也不要传 `audio_ref_nodes`；参考音频是试镜的**产物**（`extract_audio` → `voice:` 资产），不是输入。
+3. **单人、单句、口型可见**：一镜一说话人（`(S1)`），台词 8–14 字、中性语气、不要笑声/叹气/拟声词；画面用中性背景 + 中近景，口型清晰可见。语言与后续对白一致。
+
+工具层会校验两者的一致性：传了参考音频却没写 `<Audio N>` 会警告「参考可能只被当环境音」；反过来写了 `<Audio N>` 却没传音频会警告「空绑定」。试镜镜属于**前者不适用**（本来就没有音频输入），所以不要为了消警告去写 `<Audio 1>`。

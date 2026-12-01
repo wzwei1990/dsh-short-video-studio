@@ -41,6 +41,7 @@ import { markdownToHtml } from './markdown.js'
   const el = {
     canvas: document.getElementById('canvas'),
     meta: document.getElementById('meta'),
+    config: document.getElementById('config'),
     refresh: document.getElementById('refresh'),
     locate: document.getElementById('locate'),
     jump: document.getElementById('jump'),
@@ -49,6 +50,9 @@ import { markdownToHtml } from './markdown.js'
     addUpload: document.getElementById('add-upload'),
     addAssets: document.getElementById('add-assets'),
   }
+
+  // 当前项目快照（配置面板 / 影响预览用）
+  let currentProject = null
 
   // 最新主线节点 id（渲染时记录，供空白点击 / 顶部按钮 / 跟随模式定位）
   let latestMainNodeId = null
@@ -89,15 +93,24 @@ import { markdownToHtml } from './markdown.js'
     return ROUTE_ROOT + '/media?' + u.toString()
   }
 
-  const ASSET_TYPE_LABEL = { character: '角色', scene: '场景', style: '风格锚点', clip: '视频片段', text: '文本' }
-  const ASSET_TYPE_ORDER = ['character', 'scene', 'style', 'clip', 'text']
+  const ASSET_TYPE_LABEL = { character: '角色', scene: '场景', style: '风格锚点', clip: '视频片段', voice: '音频', text: '文本' }
+  const ASSET_TYPE_ORDER = ['character', 'scene', 'style', 'clip', 'voice', 'text']
   // 载体（kind）与语义类别（type）是两个正交概念：kind 决定怎么存/怎么物化，type 决定分组。
   // 每个 kind 只允许一组 type，服务端也会校验（lib/assets.js TYPE_KINDS），这里保持一致，
   // 目的只是让下拉框一开始就不给出非法组合。
-  const NODE_ASSET_KIND = { image: 'image', video: 'video', text: 'text', table: 'text' }
-  const ASSET_TYPES_FOR_KIND = { image: ['character', 'scene', 'style'], video: ['clip'], text: ['text'] }
-  const ASSET_KIND_HINT = { image: '角色卡 / 场景卡 / 风格锚点', video: '视频片段', text: '文本（镜头表 / 分镜 / 提示词）' }
-  const UPLOAD_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
+  const NODE_ASSET_KIND = { image: 'image', video: 'video', audio: 'audio', text: 'text', table: 'text' }
+  const ASSET_TYPES_FOR_KIND = { image: ['character', 'scene', 'style'], video: ['clip'], audio: ['voice'], text: ['text'] }
+  const ASSET_KIND_HINT = {
+    image: '角色卡 / 场景卡 / 风格锚点',
+    video: '视频片段',
+    audio: '音频 / 声线参考',
+    text: '文本（镜头表 / 分镜 / 提示词）',
+  }
+  // 手动上传：图片 + 音频。音频默认归到「voice refs」组（可作声线参考），用户仍可在对话框里改。
+  const UPLOAD_IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
+  const UPLOAD_ACCEPT = UPLOAD_IMAGE_ACCEPT + ',audio/*'
+  const AUDIO_UPLOAD_GROUP = 'voice refs'
+  const AUDIO_EXT_RE = /\.(wav|mp3|m4a|aac|flac|ogg|opus)$/i
   const UPLOAD_MAX_BYTES = 24 * 1024 * 1024
 
   function escapeHtml(s) {
@@ -105,7 +118,7 @@ import { markdownToHtml } from './markdown.js'
   }
 
   function slugify(s) {
-    return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    return String(s || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
   }
 
   function renderTextContent(content) {
@@ -242,6 +255,173 @@ import { markdownToHtml } from './markdown.js'
     return b
   }
 
+  // ---- 项目配置（STEP 0）：画布「⚙ 配置」面板 ---------------------------------
+  // 真相源是项目 settings（服务端 applyProjectConfig）；面板只是它的编辑投影。
+  const CONFIG_FLOW_OPTIONS = [
+    ['story', 'story（单片故事）'],
+    ['series', 'series（连续短剧单集）'],
+    ['brand', 'brand（品牌宣传）'],
+    ['ecommerce', 'ecommerce（电商）'],
+    ['free', 'free（自由）'],
+  ]
+  const CONFIG_STYLE_OPTIONS = [
+    ['', '（未设）'],
+    ['cinematic-live-action', '电影真人写实'],
+    ['pixar-3d', '皮克斯感 3D'],
+    ['ghibli-2d', '吉卜力 2D'],
+    ['anime-cel', '日式二次元赛璐璐'],
+    ['ink-wash-oriental', '水墨东方古风'],
+    ['comic-halftone', '欧美漫画半调'],
+    ['guofeng-xianxia', '国风仙侠 3D'],
+  ]
+  const CONFIG_FIELD_DEFS = [
+    { key: 'flow', label: '片型 flow', type: 'select', options: CONFIG_FLOW_OPTIONS, note: '决定启用哪些流程门' },
+    { key: 'aspectRatio', label: '画幅', type: 'text', list: ['16:9', '9:16', '1:1', '4:3'] },
+    { key: 'duration', label: '总时长', type: 'text', list: ['30 秒', '60 秒', '90 秒', '120 秒'] },
+    { key: 'audioMode', label: '音频模式', type: 'select', options: [['silent', 'silent（静音）'], ['dialogue-led', 'dialogue-led（对白）'], ['narration-led', 'narration-led（旁白）']] },
+    { key: 'mode', label: '视频档位', type: 'select', options: [['fast', 'fast'], ['balanced', 'balanced'], ['quality', 'quality']] },
+    { key: 'imageTier', label: '图片档位', type: 'select', options: [['fast', 'fast'], ['balanced', 'balanced'], ['quality', 'quality']] },
+    { key: 'delivery', label: '交付画质', type: 'select', options: [['native', '原生'], ['upscale1080', '1080 超分'], ['upscale2k', '2K 超分'], ['upscale4k', '4K 超分'], ['regen2k', '2K 重生成'], ['fps48', '48fps 补帧']] },
+    { key: 'characterCardVariant', label: '角色卡版本', type: 'select', options: [['single', '单视图'], ['three', '三视图（fast 档不可用）']] },
+    { key: 'voicePlan', label: '声线方案', type: 'select', options: [['existing', 'existing（复用/补建）'], ['audition', 'audition（重新试镜）'], ['text-only', 'text-only（无锚点）']] },
+    { key: 'subtitles', label: '画面内字幕', type: 'select', options: [['none', '无'], ['burned-in', '画面内烧字']] },
+    { key: 'language', label: '语言', type: 'select', options: [['auto', '自动'], ['zh', '中文'], ['en', 'English']] },
+    { key: 'style', label: '视觉风格', type: 'select', options: CONFIG_STYLE_OPTIONS },
+    { key: 'bgmMode', label: 'BGM 模式', type: 'select', options: [['none', 'none'], ['in-model', 'in-model（H3 逐镜自带）']] },
+    { key: 'reviewMode', label: '审查节奏', type: 'select', options: [['per-shot', 'per-shot（逐镜确认）'], ['batch', 'batch（全部渲完一次确认）']] },
+    { key: 'shotGate', label: '逐镜自检门', type: 'select', options: [['verdict', 'verdict（必须 pass）'], ['frames', 'frames（只抽帧）'], ['off', 'off（关闭）']] },
+  ]
+  const CONFIG_LABELS = Object.fromEntries(CONFIG_FIELD_DEFS.map((d) => [d.key, d.label]))
+  const CONFIG_BREAKING = new Set(['flow', 'aspectRatio', 'duration', 'audioMode', 'delivery', 'characterCardVariant', 'voicePlan', 'subtitles', 'language', 'style', 'bgmMode'])
+
+  function openConfigPanel() {
+    ;(async () => {
+      const project = currentProject || await api('/canvas')
+      const settings = project.settings || {}
+      const dlg = openDialog('项目配置（STEP 0）')
+      const note = document.createElement('p')
+      note.className = 'form-note'
+      note.textContent = settings.configured
+        ? `配置版本 rev ${settings.rev || 0} · 更新者 ${(settings.meta || {}).updatedBy || 'default'}。改动会立即成为后续生成与门的真相源。`
+        : '尚未建配置卡。保存后即建卡；未建卡前首次生成会被配置门拒绝一次。'
+      dlg.body.appendChild(note)
+
+      const grid = document.createElement('div')
+      grid.className = 'config-grid'
+      dlg.body.appendChild(grid)
+      const inputs = {}
+      for (const def of CONFIG_FIELD_DEFS) {
+        const row = document.createElement('label')
+        row.className = 'config-row'
+        const lab = document.createElement('span')
+        lab.className = 'config-label'
+        lab.textContent = def.label
+        row.appendChild(lab)
+        let ctrl
+        if (def.type === 'select') {
+          ctrl = document.createElement('select')
+          for (const [v, t] of def.options) {
+            const o = document.createElement('option')
+            o.value = v
+            o.textContent = t
+            ctrl.appendChild(o)
+          }
+          const cur = settings[def.key] == null ? '' : String(settings[def.key])
+          // 自定义值（如用户自建风格 id）不在选项里时补一个，避免保存时被静默改回默认
+          if (!def.options.some(([v]) => v === cur)) {
+            const o = document.createElement('option')
+            o.value = cur
+            o.textContent = (cur || '（空）') + '（当前值）'
+            ctrl.insertBefore(o, ctrl.firstChild)
+          }
+          ctrl.value = cur
+          if (ctrl.value === '' && def.options.length) ctrl.value = def.options[0][0]
+        } else {
+          ctrl = document.createElement('input')
+          ctrl.type = 'text'
+          ctrl.value = settings[def.key] == null ? '' : String(settings[def.key])
+          if (def.list) {
+            const listId = 'svs-config-list-' + def.key
+            ctrl.setAttribute('list', listId)
+            const dl = document.createElement('datalist')
+            dl.id = listId
+            for (const v of def.list) {
+              const o = document.createElement('option')
+              o.value = v
+              dl.appendChild(o)
+            }
+            row.appendChild(dl)
+          }
+        }
+        ctrl.dataset.key = def.key
+        row.appendChild(ctrl)
+        if (def.note) {
+          const n = document.createElement('span')
+          n.className = 'config-note'
+          n.textContent = def.note
+          row.appendChild(n)
+        }
+        inputs[def.key] = ctrl
+        grid.appendChild(row)
+      }
+      const locked = new Set(Array.isArray(settings.meta?.locked) ? settings.meta.locked : [])
+      for (const k of locked) {
+        if (inputs[k]) {
+          inputs[k].disabled = true
+          inputs[k].title = '系列圣经锁定字段：请在系列层修改'
+        }
+      }
+      // fast 档禁用三视图
+      const syncFast = () => {
+        const isFast = inputs.mode.value === 'fast'
+        const three = inputs.characterCardVariant.querySelector('option[value="three"]')
+        if (three) three.disabled = isFast
+        if (isFast && inputs.characterCardVariant.value === 'three') inputs.characterCardVariant.value = 'single'
+      }
+      inputs.mode.addEventListener('change', syncFast)
+      syncFast()
+
+      dlg.foot.appendChild(dialogBtn('取消', dlg.close))
+      const save = dialogBtn('保存配置', async () => {
+        const patch = {}
+        for (const def of CONFIG_FIELD_DEFS) {
+          const v = String(inputs[def.key].value || '').trim()
+          const cur = settings[def.key] == null ? '' : String(settings[def.key])
+          if (v !== cur) patch[def.key] = v
+        }
+        if (!Object.keys(patch).length) {
+          dlg.close()
+          alertBox('没有改动')
+          return
+        }
+        const breaking = Object.keys(patch).filter((k) => CONFIG_BREAKING.has(k))
+        const hasArtifacts = (project.nodes || []).some((n) => !n.params?.configCard)
+        if ((breaking.length || patch.flow) && hasArtifacts) {
+          const ok = await modal(
+            '将改动：' + Object.keys(patch).map((k) => CONFIG_LABELS[k] || k).join(' / ') +
+            '\n这会改变后续生成与已有产物的有效性；已出片段不会自动删除。仍然保存？',
+            { okText: '仍然保存', cancel: true },
+          )
+          if (!ok) return
+        }
+        save.disabled = true
+        try {
+          await api('/canvas/state', {
+            method: 'POST',
+            body: JSON.stringify({ patch, expectedRev: settings.configured ? (settings.rev || 0) : undefined }),
+          })
+          dlg.close()
+          await load()
+        } catch (e) {
+          save.disabled = false
+          alertBox('保存失败：' + (e.message || String(e)) + '\n（如果提示配置已被更新，请关闭后刷新再改）')
+        }
+      }, 'btn-accent')
+      dlg.foot.appendChild(save)
+    })().catch((e) => alertBox('打开配置失败：' + (e.message || String(e))))
+  }
+
+
   /** 读取本地文件为 base64 dataURL。 */
   function readFileDataUrl(file) {
     return new Promise((resolve, reject) => {
@@ -252,8 +432,13 @@ import { markdownToHtml } from './markdown.js'
     })
   }
 
+  /** 本地文件是不是音频（mime 优先，浏览器对个别扩展名给空 type 时再看扩展名）。 */
+  function isAudioFile(file) {
+    return /^audio\//i.test(String((file && file.type) || '')) || AUDIO_EXT_RE.test(String((file && file.name) || ''))
+  }
+
   /**
-   * 手动添加资产 ①：从本机选图上传 → 画布资产卡。
+   * 手动添加资产 ①：从本机选图/音频上传 → 画布资产卡。
    * 先选文件，再弹「分组」框（可留空 = 未分组，之后每张卡仍可单独改分组）；
    * 入库保持可选——需要跨会话复用再点卡片上的「入库」。
    */
@@ -268,10 +453,10 @@ import { markdownToHtml } from './markdown.js'
       const okFiles = files.filter((f) => f.size <= UPLOAD_MAX_BYTES)
       const skipped = files.filter((f) => f.size > UPLOAD_MAX_BYTES).map((f) => f.name)
       if (!okFiles.length) {
-        alertBox('所选图片均超过 24MB，无法上传。')
+        alertBox('所选素材均超过 24MB，无法上传。')
         return
       }
-      const picked = await pickGroupForUpload(okFiles.map((f) => f.name))
+      const picked = await pickGroupForUpload(okFiles)
       if (!picked) return // 用户取消
 
       let reading = []
@@ -283,7 +468,7 @@ import { markdownToHtml } from './markdown.js'
         }
       }
       if (!reading.length) {
-        alertBox('没有可上传的图片。')
+        alertBox('没有可上传的素材。')
         return
       }
       try {
@@ -291,8 +476,9 @@ import { markdownToHtml } from './markdown.js'
           method: 'POST',
           body: JSON.stringify({ files: reading, group: picked.group }),
         })
-        let msg = '已添加 ' + d.added.length + ' 张资产卡'
-        if (d.added.length) msg += '：' + d.added.map((x) => x.title).join('、')
+        const added = Array.isArray(d.added) ? d.added : []
+        let msg = '已添加 ' + added.length + ' 个素材卡'
+        if (added.length) msg += '：' + added.map((x) => x.title).join('、')
         const problems = (d.errors || []).map((e) => (e.filename || '?') + '（' + e.message + '）').concat(skipped)
         if (problems.length) msg += '\n失败 ' + problems.length + ' 项：' + problems.join('；')
         alertBox(msg)
@@ -305,9 +491,12 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 上传前选分组的小对话框：resolve(null)=取消，否则 { group }（''=未分组）。 */
-  function pickGroupForUpload(fileNames) {
+  function pickGroupForUpload(files) {
+    const fileNames = files.map((f) => f.name)
+    // 纯音频上传默认落到 voice refs（声线参考）；混传时留空，让用户自己决定。
+    const audioOnly = files.length > 0 && files.every(isAudioFile)
     return new Promise((resolve) => {
-      const dlg = openDialog('上传 ' + fileNames.length + ' 张图片到画布')
+      const dlg = openDialog('上传 ' + fileNames.length + ' 个素材到画布')
       const list = document.createElement('ul')
       list.className = 'file-list'
       for (const n of fileNames.slice(0, 20)) {
@@ -317,23 +506,24 @@ import { markdownToHtml } from './markdown.js'
       }
       if (fileNames.length > 20) {
         const li = document.createElement('li')
-        li.textContent = '…等共 ' + fileNames.length + ' 张'
+        li.textContent = '…等共 ' + fileNames.length + ' 个'
         list.appendChild(li)
       }
       dlg.body.appendChild(list)
 
       const lbl = document.createElement('label')
       lbl.className = 'field-label'
-      lbl.textContent = '分组（可留空 = 未分组；如「角色卡 / 场景卡」等，之后每张卡仍可单独改分组）'
+      lbl.textContent = '分组（可留空 = 未分组；音频默认归到「' + AUDIO_UPLOAD_GROUP + '」，之后每张卡仍可单独改分组）'
       const groupInput = document.createElement('input')
       groupInput.type = 'text'
       groupInput.setAttribute('list', 'dsh-svs-groups')
-      groupInput.placeholder = '未分组'
+      groupInput.placeholder = audioOnly ? AUDIO_UPLOAD_GROUP : '未分组'
+      groupInput.value = audioOnly ? AUDIO_UPLOAD_GROUP : ''
       dlg.body.appendChild(lbl)
       dlg.body.appendChild(groupInput)
       const note = document.createElement('p')
       note.className = 'form-note'
-      note.textContent = '上传即成为画布上的图片资产卡，可作 ref 参考直接生成视频；需要跨会话复用时可再点卡上的「入库」。'
+      note.textContent = '上传即成为画布上的素材卡：图片可作 ref 参考图，音频可作声线参考；需要跨会话复用时可再点卡上的「入库」。'
       dlg.body.appendChild(note)
 
       const cancel = dialogBtn('取消', () => { dlg.close(); resolve(null) })
@@ -352,7 +542,7 @@ import { markdownToHtml } from './markdown.js'
   function replaceImageByUpload(node) {
     const input = document.createElement('input')
     input.type = 'file'
-    input.accept = UPLOAD_ACCEPT
+    input.accept = UPLOAD_IMAGE_ACCEPT
     input.addEventListener('change', async () => {
       const f = (input.files || [])[0]
       if (!f) return
@@ -410,7 +600,7 @@ import { markdownToHtml } from './markdown.js'
       if (!assets.length) {
         const p = document.createElement('p')
         p.className = 'lib-empty-hint'
-        p.innerHTML = '资产库还是空的。<br>画布上的图片、视频、文本卡片都能点「入库」登记（选类型 + 填小写英文名），<br>之后任意会话都能从这里直接取用到画布；图片类还能直接当 ref 参考图。'
+        p.innerHTML = '资产库还是空的。<br>画布上的图片、视频、音频、文本卡片都能点「入库」登记（选类型 + 填名字：中文 / 英文 / 拼音都可以），<br>之后任意会话都能从这里直接取用到画布；图片类还能直接当 ref 参考图，音频可作声线参考。'
         body.appendChild(p)
         foot.appendChild(dialogBtn('完成', () => dlg.close()))
         return
@@ -429,14 +619,15 @@ import { markdownToHtml } from './markdown.js'
           lastType = a.type
           const h = document.createElement('div')
           h.className = 'asset-group-title'
-          h.textContent = (ASSET_TYPE_LABEL[a.type] || a.type) + ' · ' + (a.state && a.state !== 'default' ? a.state + ' ' : '') + sorted.filter((x) => x.type === a.type).length
+          const stateLabel = a.displayState || a.state
+          h.textContent = (ASSET_TYPE_LABEL[a.type] || a.type) + ' · ' + (stateLabel && stateLabel !== 'default' ? stateLabel + ' ' : '') + sorted.filter((x) => x.type === a.type).length
           grid.appendChild(h)
         }
         const card = document.createElement('div')
         card.className = 'asset-card'
         card.dataset.assetId = a.id
 
-        const kind = a.kind || 'image'
+        const kind = a.kind || (a.type === 'voice' ? 'audio' : 'image')
         const thumb = document.createElement('div')
         thumb.className = 'thumb'
         if (kind === 'text') {
@@ -446,6 +637,24 @@ import { markdownToHtml } from './markdown.js'
           const t = String(a.text || '').replace(/\s+/g, ' ').trim()
           pre.textContent = t.length > 180 ? t.slice(0, 180) + '…' : (t || '（空文本）')
           thumb.appendChild(pre)
+        } else if (kind === 'audio') {
+          // 音频资产（type=voice）：给一个可直接试听的播放器 + 载体角标
+          const media = document.createElement('audio')
+          media.controls = true
+          media.preload = 'metadata'
+          media.src = assetMediaUrl(a.id)
+          media.onerror = () => {
+            media.remove()
+            const m = document.createElement('span')
+            m.className = 'missing'
+            m.textContent = '🎧 音频缺失'
+            thumb.appendChild(m)
+          }
+          thumb.appendChild(media)
+          const badge = document.createElement('span')
+          badge.className = 'kind-badge'
+          badge.textContent = '🎧 音频'
+          thumb.appendChild(badge)
         } else {
           const media = kind === 'video' ? document.createElement('video') : document.createElement('img')
           if (kind === 'video') {
@@ -483,7 +692,7 @@ import { markdownToHtml } from './markdown.js'
         info.appendChild(tag)
         const name = document.createElement('div')
         name.className = 'name'
-        name.textContent = a.name || a.id
+        name.textContent = a.displayName || a.name || a.id
         info.appendChild(name)
         const idLine = document.createElement('div')
         idLine.className = 'id'
@@ -504,8 +713,28 @@ import { markdownToHtml } from './markdown.js'
             addBtn.disabled = false
             alertBox('添加失败：' + (e.message || String(e)))
           }
-        }, 'btn-accent')
+        }, 'btn-accent btn-add')
         acts.appendChild(addBtn)
+
+        const renameBtn = dialogBtn('重命名', async () => {
+          const form = await assetRenameBox(a)
+          if (!form) return
+          renameBtn.disabled = true
+          renameBtn.textContent = '保存中…'
+          try {
+            await api('/assets/rename', {
+              method: 'POST',
+              body: JSON.stringify({ id: a.id, name: form.name }),
+            })
+            // 只改显示名：id 不变，重渲染库列表就能看到新名字（画布引用不受影响）
+            await render()
+          } catch (e) {
+            renameBtn.textContent = '重命名'
+            renameBtn.disabled = false
+            alertBox('重命名失败：' + (e.message || String(e)))
+          }
+        }, 'btn-rename')
+        acts.appendChild(renameBtn)
 
         const delBtn = dialogBtn('删除', async () => {
           const okToDelete = await confirmBox(
@@ -541,7 +770,7 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /**
-   * 入库表单：资产类型（下拉，按节点载体收窄）+ 资产名（文本）。取消返回 null。
+   * 入库表单：资产类型（下拉，按节点载体收窄）+ 显示名（文本；资产 id 自动生成）。取消返回 null。
    * node 决定可选类型：图片→角色/场景/风格锚点；视频→视频片段；文本/表格→文本。
    */
   function assetRegisterBox(node, defaultName) {
@@ -565,7 +794,7 @@ import { markdownToHtml } from './markdown.js'
       }
       box.appendChild(typeSel)
 
-      box.appendChild(label('资产名（小写英文/拼音，如 luna）'))
+      box.appendChild(label('显示名（支持中文 / 英文 / 拼音，如 小狐狸 / luna；资产 id 自动生成）'))
       const nameInput = document.createElement('input')
       nameInput.type = 'text'
       nameInput.value = String(defaultName || '')
@@ -578,7 +807,9 @@ import { markdownToHtml } from './markdown.js'
         ? '文本资产存正文（不存文件）；复用时可取回画布当参考，不能作 ref 参考图。'
         : kind === 'video'
           ? '视频资产拷入库；复用时可取回画布当素材，不能作 ref 参考图。'
-          : '图片资产可作 ref 参考图直接驱动生成。'
+          : kind === 'audio'
+            ? '音频资产存声线参考样本；复用时可取回画布当 audio_ref（声线参考），不能作 ref 参考图。'
+            : '图片资产可作 ref 参考图直接驱动生成。'
       box.appendChild(hint)
 
       const actions = document.createElement('div')
@@ -605,11 +836,77 @@ import { markdownToHtml } from './markdown.js'
     })
   }
 
+  /**
+   * 重命名资产：只改显示名（资产 id 与库文件不变，所有引用都不受影响）。
+   * 取消返回 null；确认返回 { name }。
+   */
+  function assetRenameBox(asset) {
+    return new Promise((resolve) => {
+      const host = ensureModalHost()
+      host.innerHTML = ''
+      host.className = 'svs-modal-host'
+      const box = document.createElement('div')
+      box.className = 'svs-modal lg'
+      const label = (t) => { const l = document.createElement('div'); l.className = 'svs-field-label'; l.textContent = t; return l }
+      const hint = (t) => { const p = document.createElement('p'); p.className = 'svs-hint'; p.textContent = t; return p }
+
+      const tail = String(asset.id || '').replace(/^char:/, 'character:').split(':').slice(1).join(':').split('/')
+      const rawName = String(asset.displayName || asset.name || '').trim()
+      const oldName = (rawName && !rawName.includes(':')) ? rawName : (tail[0] || '')
+
+      box.appendChild(label('资产 id（永久不变，所有引用靠它）'))
+      box.appendChild(hint(asset.id || ''))
+      box.appendChild(label('显示名（支持中文 / 英文 / 拼音，如 小狐狸 / luna）'))
+      const nameInput = document.createElement('input')
+      nameInput.type = 'text'
+      nameInput.value = oldName
+      nameInput.className = 'svs-field'
+      box.appendChild(nameInput)
+      box.appendChild(hint('改名只改显示名，资产 id 不变：所有画布、文本节点与历史对话里的引用继续有效，不会断。同类型内显示名不能重复。'))
+
+      const actions = document.createElement('div')
+      actions.className = 'svs-modal-actions'
+      const close = (val) => { host.remove(); resolve(val) }
+      const no = document.createElement('button')
+      no.className = 'btn'
+      no.textContent = '取消'
+      no.onclick = () => close(null)
+      actions.appendChild(no)
+      const yes = document.createElement('button')
+      yes.className = 'btn btn-accent'
+      yes.textContent = '保存'
+      const submit = () => {
+        const name = nameInput.value.trim()
+        if (!name) { nameInput.focus(); return }
+        close({ name })
+      }
+      yes.onclick = submit
+      actions.appendChild(yes)
+      box.appendChild(actions)
+      host.appendChild(box)
+      nameInput.focus()
+      nameInput.select()
+      nameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submit() })
+    })
+  }
+
   function paramsSummary(node) {
     if (!node.params || typeof node.params !== 'object') return ''
-    const keys = ['model', 'seed', 'width', 'height', 'length', 'steps', 'guidance']
+    const keys = ['model', 'tier', 'character', 'cardVariant', 'seed', 'width', 'height', 'length', 'steps', 'guidance']
     const parts = keys.filter((k) => node.params[k] !== undefined && node.params[k] !== null)
       .map((k) => k + '=' + node.params[k])
+    // 逐镜自检门：镜头卡上直接显示自检状态（⏳ 待自检 / ✅ 通过 / ❌ 未过），
+    // 与插件 pre-execute 门读同一份 params.selfCheck。
+    const check = node.params.selfCheck
+    if (check && typeof check === 'object') {
+      const label = check.status === 'pass' ? '✅ 自检通过' : check.status === 'fail' ? '❌ 自检未过' : '⏳ 待自检'
+      // 结构化 checks 里失败 / 待人工核的项直接显示在卡片上（与插件门读同一份 params.selfCheck）。
+      const failed = check.checks && typeof check.checks === 'object'
+        ? Object.entries(check.checks).filter(([, v]) => v === 'fail').map(([k]) => k)
+        : []
+      const suffix = failed.length ? `（${failed.join('/')}）` : ''
+      parts.unshift(label + suffix)
+    }
     return parts.join(' · ')
   }
 
@@ -661,8 +958,16 @@ import { markdownToHtml } from './markdown.js'
         img.alt = node.title || ''
         a.appendChild(img)
         body.appendChild(a)
+      } else if (node.kind === 'audio') {
+        // 音频节点：原生播放器（与 <video> 共用 mediaUrl）；文件名/标题在卡片头部
+        const a = document.createElement('audio')
+        a.className = 'media'
+        a.controls = true
+        a.preload = 'metadata'
+        a.src = mediaUrl(node.media)
+        body.appendChild(a)
       } else {
-        // audio / fallback：给下载链接
+        // 其它媒体 fallback：给下载链接
         const a = document.createElement('a')
         a.href = mediaUrl(node.media)
         a.target = '_blank'
@@ -698,7 +1003,14 @@ import { markdownToHtml } from './markdown.js'
     const actions = document.createElement('div')
     actions.className = 'node-actions'
 
-    if (node.kind === 'text' || node.kind === 'table') {
+    if (node.params && node.params.configCard) {
+      const cfgBtn = document.createElement('button')
+      cfgBtn.className = 'btn btn-accent'
+      cfgBtn.textContent = '⚙ 编辑配置'
+      cfgBtn.title = '配置卡由系统维护：用配置面板修改（直接改文本会被拒绝）'
+      cfgBtn.onclick = () => openConfigPanel()
+      actions.appendChild(cfgBtn)
+    } else if (node.kind === 'text' || node.kind === 'table') {
       const editBtn = document.createElement('button')
       editBtn.className = 'btn'
       editBtn.textContent = '编辑'
@@ -714,13 +1026,25 @@ import { markdownToHtml } from './markdown.js'
       actions.appendChild(editBtn)
     }
 
+    // 音频保留下载入口（播放器之外再给一个明确的文件下载）
+    if (node.kind === 'audio' && node.media) {
+      const ext = (String(node.media).match(/\.[a-z0-9]{1,6}$/i) || [''])[0]
+      const dl = document.createElement('a')
+      dl.className = 'btn'
+      dl.href = mediaUrl(node.media)
+      dl.setAttribute('download', (node.title || 'audio') + ext)
+      dl.title = '下载音频文件'
+      dl.textContent = '下载'
+      actions.appendChild(dl)
+    }
+
     const redoBtn = document.createElement('button')
     redoBtn.className = 'btn'
     redoBtn.textContent = '重做'
     redoBtn.onclick = () => askAi('重做画布节点 ' + (node.id || '') + '（' + (node.title || node.kind) + '）：请按画布当前参数重新生成/重写该节点。')
     actions.appendChild(redoBtn)
 
-    // 入库：图片（角色/场景/风格锚点）、视频（片段）、文本/表格（镜头表/分镜/提示词）都可登记。
+    // 入库：图片（角色/场景/风格锚点）、视频（片段）、音频（声线参考）、文本/表格（镜头表/分镜/提示词）都可登记。
     // 载体由节点 kind 决定，可选类型随之收窄——避免出现「视频被登记成角色卡」这种语义错位的
     // 记录（agent 拿到它当 ref 图会直接失败）。
     const nodeAssetKind = NODE_ASSET_KIND[node.kind]
@@ -879,7 +1203,11 @@ import { markdownToHtml } from './markdown.js'
       + (project.settings?.duration ? ' · 时长 ' + project.settings.duration : '')
       + ' · 音频 ' + (project.settings?.audioMode || 'silent')
       + ' · 档位 ' + (project.settings?.mode || 'quality')
+      + ' · 片型 ' + (project.settings?.flow || 'free')
+      + (project.settings?.configured ? ' · rev ' + (project.settings?.rev || 0) : ' · 未配置')
+      + (project.settings?.characterCardVariant ? ' · 角色卡 ' + (project.settings.characterCardVariant === 'three' ? '三视图' : '单视图') : '')
       + ' · 审查 ' + (project.settings?.reviewMode === 'batch' ? '批量' : '逐镜')
+      + ' · 自检 ' + (project.settings?.shotGate === 'off' ? '关闭' : project.settings?.shotGate === 'frames' ? '抽帧' : '开启')
       + ' · 节点 ' + nodes.length
       + (nodes.length ? '（主线 ' + main.length + (frames.length ? ' · 抽帧 ' + frames.length : '') + (discards.length ? ' · 作废 ' + discards.length : '') + '）' : '')
 
@@ -890,7 +1218,7 @@ import { markdownToHtml } from './markdown.js'
         '<h2>画布为空</h2>' +
         '<p>在对话里让 Agent 走生产流程（由流程 skill 定义），各步骤产物会落到这里；也可以先把自己的素材放上画布：</p>' +
         '<p class="empty-actions">' +
-        '<button class="btn btn-accent" id="empty-upload" type="button">＋ 上传图片</button>' +
+        '<button class="btn btn-accent" id="empty-upload" type="button">＋ 上传素材</button>' +
         '<button class="btn" id="empty-library" type="button">📚 从资产库添加</button>' +
         '</p>' +
         '<p>快速开始：<code>把「一只想当宇航员的小狐狸」做成 30 秒静音 3D 动画短片</code></p>'
@@ -1115,6 +1443,7 @@ import { markdownToHtml } from './markdown.js'
     el.refresh.disabled = true
     try {
       const project = await api('/canvas')
+      currentProject = project
       render(project)
       initAutoFollow()
     } catch (err) {
@@ -1125,9 +1454,15 @@ import { markdownToHtml } from './markdown.js'
   }
 
   el.refresh.addEventListener('click', load)
+  if (el.config) el.config.addEventListener('click', openConfigPanel)
 
-  // 手动添加资产：顶栏按钮（空画布空态的 CTA 在 render 里单独绑定）
-  if (el.addUpload) el.addUpload.addEventListener('click', () => chooseFilesAndUpload())
+  // 手动添加资产：顶栏按钮（空画布空态的 CTA 在 render 里单独绑定）。
+  // 按钮文案在 index.html 里是「上传图片」；这里以 JS 统一改成「上传素材」，避免文案和 accept（图片 + 音频）不一致。
+  if (el.addUpload) {
+    el.addUpload.textContent = '＋ 上传素材'
+    el.addUpload.title = '从本机选择图片（png/jpg/webp/gif）或音频（wav/mp3/m4a/aac/flac/ogg，可多选），直接成为画布上的素材卡'
+    el.addUpload.addEventListener('click', () => chooseFilesAndUpload())
+  }
   if (el.addAssets) el.addAssets.addEventListener('click', () => openAssetLibrary())
 
   // 点击画布空白处 → 定位到最新主线节点（点卡片/按钮等交互元素不触发）

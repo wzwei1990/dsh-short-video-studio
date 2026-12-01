@@ -1,12 +1,14 @@
 {
   "name": "dsh-short-video-studio",
-  "version": "1.11.0",
+  "version": "1.19.0",
   "description": "基于deepseek harness的短剧/动画画布工作室：画布可挂会话视图页或右侧栏（边看对话边生成，由 canvasHome 配置）+ ComfyUI 生成服务（图片 FLUX / 视频 MiniMax H3 音视频，带声音/参考绑定/原生字幕/fast·balanced·quality 三档）+ Agent 画布工具 + 自带 skill。双面 DSH 插件。",
   "keywords": [
     "dsh",
     "deepseek-harness",
     "comfyui",
     "minimax-h3",
+    "pika-h3-flex",
+    "sol-h3-vae",
     "dsh-plugin",
     "flux",
     "short-video",
@@ -73,10 +75,21 @@
     "provenance": true
   },
   "scripts": {
-    "smoke": "node scripts/smoke-tools.mjs && node scripts/make-image-variants.mjs --check && node scripts/smoke-manifest.mjs && node scripts/smoke-render.mjs && node scripts/smoke-tier-resolution.mjs && node scripts/smoke-video-shape.mjs && node scripts/smoke-upscale.mjs && node scripts/smoke-hires-lock.mjs && node scripts/smoke-skill-install.mjs && node scripts/verify-h3-variants.mjs && node scripts/smoke-client-settings.mjs && node scripts/smoke-canvas-home.mjs && node scripts/smoke-canvas-theme.mjs && node scripts/preview-toolbar.mjs --assert && node scripts/preview-canvas.mjs --assert && node scripts/smoke-assets.mjs && node scripts/smoke-upload-assets.mjs && node scripts/smoke-preask-deliver.mjs && node scripts/smoke-pdf.mjs",
+    "smoke": "node scripts/smoke-tools.mjs && node scripts/smoke-extract-tools.mjs && node scripts/smoke-crop.mjs && node scripts/make-image-variants.mjs --check && node scripts/smoke-manifest.mjs && node scripts/smoke-render.mjs && node scripts/smoke-prompt-bank.mjs && node scripts/smoke-tier-resolution.mjs && node scripts/smoke-video-shape.mjs && node scripts/smoke-voice-ref.mjs && node scripts/smoke-music.mjs && node scripts/smoke-upscale.mjs && node scripts/smoke-regenerate.mjs && node scripts/smoke-hires-lock.mjs && node scripts/smoke-skill-install.mjs && node scripts/smoke-skill-contract.mjs && node scripts/smoke-image-prompt-skill.mjs && node scripts/verify-h3-variants.mjs && node scripts/smoke-client-settings.mjs && node scripts/smoke-canvas-home.mjs && node scripts/smoke-canvas-theme.mjs && node scripts/preview-toolbar.mjs --assert && node scripts/smoke-ref-picker.mjs && node scripts/preview-canvas.mjs --assert && node scripts/preview-config-panel.mjs && node scripts/smoke-assets.mjs && node scripts/smoke-upload-assets.mjs && node scripts/smoke-archive-move.mjs && node scripts/smoke-interpolate.mjs && node scripts/smoke-production-gate.mjs && node scripts/smoke-shot-gate.mjs && node scripts/smoke-plan-gate.mjs && node scripts/smoke-config-card.mjs && node scripts/smoke-config-gate.mjs && node scripts/smoke-approval-gate.mjs && node scripts/smoke-audit-session.mjs && node scripts/smoke-config-profile.mjs && node scripts/smoke-preask-deliver.mjs && node scripts/smoke-pdf.mjs && node scripts/smoke-concat-ffmpeg.mjs",
     "prepublishOnly": "npm run smoke",
     "e2e:tier": "node scripts/e2e-tier-pipeline.mjs",
-    "variants:check": "node scripts/make-image-variants.mjs --check"
+    "e2e:voice": "node scripts/e2e-voice-ref.mjs",
+    "validate:bridge": "node scripts/validate-episode-package.mjs docs/analysis/ep001-bridge/package.md && node scripts/validate-episode-package.mjs docs/analysis/ep002-bridge/package.md",
+    "variants:check": "node scripts/make-image-variants.mjs --check",
+    "e2e:interpolate": "node scripts/e2e-interpolate.mjs",
+    "experiment:selftest": "node scripts/experiment/selftest-mock.mjs && node scripts/experiment/make-golden-run.mjs && node scripts/experiment/assert-run.mjs --workspace experiment/golden --session golden-session --trace experiment/golden/comfy-trace.jsonl --tier fast && node scripts/experiment/selftest-assert.mjs",
+    "experiment:golden": "node scripts/experiment/make-golden-run.mjs",
+    "experiment:assert": "node scripts/experiment/assert-run.mjs",
+    "experiment:mock": "node scripts/experiment/mock-comfy.mjs",
+    "experiment:l3": "node scripts/experiment/l3-inject.mjs",
+    "audit:session": "node scripts/audit-session.mjs",
+    "smoke:production": "node scripts/smoke-production-gate.mjs",
+    "e2e:b-handoff": "node scripts/e2e-b-handoff.mjs"
   },
   "dependencies": {
     "puppeteer-core": "^25.9.0"

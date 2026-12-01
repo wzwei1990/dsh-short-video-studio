@@ -206,6 +206,27 @@ body { display: flex; flex-direction: column; }
 .file-list li { margin: 1px 0; }
 .form-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); line-height: 1.6; }
 
+/* 配置面板（STEP 0）：两列自适应；窄边栏自动退化单列 */
+.config-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px 14px; margin-top: 12px; }
+.config-row { display: flex; flex-direction: column; gap: 4px; }
+.config-label { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.config-row select,
+.config-row input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 9px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 13px;
+}
+.config-row select:focus,
+.config-row input[type="text"]:focus { outline: none; border-color: var(--accent); }
+.config-row select:disabled,
+.config-row input[type="text"]:disabled { opacity: .6; cursor: not-allowed; }
+.config-note { font-size: 11px; color: var(--muted); }
+
 /* 资产库缩略图网格 */
 /* 最小列宽 190px 是量出来的：168px 时卡片 172.5px，扣掉内边距与「删除」只够 92.5px，
    「＋ 加入画布」会被挤成两行（实测行数 2）。190px 起主按钮有 ~112px，单行放得下。
@@ -255,9 +276,12 @@ body { display: flex; flex-direction: column; }
 .asset-tag.scene { color: var(--tag-scene); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
 .asset-tag.style { color: var(--tag-style); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
 .asset-tag.clip { color: var(--tag-character); border-color: color-mix(in srgb, var(--accent-2) 45%, transparent); }
+.asset-tag.voice { color: var(--tag-style); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 .asset-tag.text { color: var(--muted); border-color: var(--border); }
 /* 视频缩略图：占位尺寸与图片一致，右上角挂一个载体角标 */
 .asset-card .thumb video { max-width: 100%; max-height: 130px; object-fit: contain; }
+/* 音频资产没有封面：原生播放器撑满卡片缩略图区域（角标仍挂右上角） */
+.asset-card .thumb audio { width: calc(100% - 20px); max-height: 130px; }
 .asset-card .thumb .kind-badge {
   position: absolute; top: 6px; right: 6px;
   font-size: 10px; line-height: 1; padding: 3px 5px; border-radius: 4px;
@@ -273,9 +297,12 @@ body { display: flex; flex-direction: column; }
 }
 .asset-card .name { font-weight: 600; font-size: 13px; word-break: break-all; }
 .asset-card .id { font-size: 11px; color: var(--muted); font-family: ui-monospace, monospace; word-break: break-all; margin-top: 2px; }
-.asset-card .actions { display: flex; gap: 6px; padding: 0 10px 10px; }
+.asset-card .actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 10px 10px; }
 /* nowrap：宁可让浏览器压缩字距，也不要「＋ 加入画布」断成两行（见上面列宽说明） */
-.asset-card .actions .btn { flex: 1; white-space: nowrap; }
+.asset-card .actions .btn { flex: 1 1 auto; white-space: nowrap; }
+/* 主操作独占一行，重命名 / 删除排第二行——窄卡片放三个按钮也不会把文字挤成两行 */
+.asset-card .actions .btn-add { flex: 1 1 100%; }
+.asset-card .actions .btn-rename { flex: 0 0 auto; }
 .asset-card .actions .btn-danger { flex: 0 0 auto; }
 .btn-danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
 .btn-danger:hover:not(:disabled) { background: color-mix(in srgb, var(--danger) 12%, transparent); }
@@ -370,6 +397,7 @@ body { display: flex; flex-direction: column; }
 
 .media { display: block; max-width: 100%; border-radius: 8px; background: var(--media-bg); }
 video.media { max-height: 420px; }
+audio.media { width: 100%; }
 
 .text-content {
   white-space: pre-wrap;
@@ -449,6 +477,8 @@ table.node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 }
 .node-actions .group-input { width: 140px; }
 .node-actions .spacer { flex: 1; }
+/* 音频「下载」是 <a class="btn">：与按钮同款外观，去掉链接下划线 */
+.node-actions a.btn { display: inline-flex; align-items: center; text-decoration: none; }
 
 .params { color: var(--muted); font-size: 11px; margin-top: 8px; font-family: ui-monospace, monospace; word-break: break-all; }
 

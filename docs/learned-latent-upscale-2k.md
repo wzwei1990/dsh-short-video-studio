@@ -3,7 +3,7 @@
 > 状态：**已实现**（清单 `minimax-h3-{ref2v,i2v}-ctx-{quality,quality-pdd2,balanced,fast}-2k`，**8 份在役**；`-ctx-balanced-pdd-2k` 一对已弃用退场）
 > 尺寸：**首遍不锁**，交付 = 首遍 ×2 ⇒ 16:9 交付 2688×1536（`fast` 1664×960）、9:16 交付 1536×2688（`fast` 960×1664）、1:1 交付 2688×2688
 > 契约：`resolutionLock` 的**只锁倍率**形态（`docs/tier-strategy-design.md` §3）· 提交流程见 `docs/workflow-contract.md`
-> 相关：`docs/hires-two-pass-upscale.md`（插值版两阶段，图锁定形态）· `docs/minimax-h3-video-benchmark.md`（实测表）
+> 相关：`docs/hires-two-pass-upscale.md`（插值版两阶段，图锁定形态）· `docs/minimax-h3-video-benchmark.md`（实测表）· `docs/research/open-h3-regenerate-2k.md`（**并列路线**：同一份放大器权重，但二遍改成 σ₀0.909 起 3 步「重生成」，调研中）
 
 ## 0. 为什么需要它：hires 到不了 2K
 
@@ -60,7 +60,7 @@ node 10 首遍采样（20 步 / denoise 1.0 / shift 12,3）   ← 首遍尺寸**
 3. **音轨锁定方式不同**：hires 靠「插值节点不碰音频那一半」；这里靠 `lock_audio=true`
    （首遍音轨原样保留 + 把音频 mask 出精修）。两者结果一致：口型与对白沿用首遍。
 
-## 3. 真机证据（A800，本环境实测）
+## 3. 真机证据（本机单卡，本环境实测）
 
 **结构正确性**（`scripts/probe-2k.mjs`，56 帧 / 20 + 3 步）：
 
@@ -151,7 +151,7 @@ node 10 首遍采样（20 步 / denoise 1.0 / shift 12,3）   ← 首遍尺寸**
 | 9:16 | 768×1344 | **1536×2688** | 480×832 | 960×1664 | 1.00×（同 16:9） |
 | 1:1 | 1344×1344 | **2688×2688** | 832×832 | 1664×1664 | **1.78×**（最重） |
 
-### 4.2 实机验证（`scripts/probe-2k-aspect.mjs`，A800 80GB，ref2v-ctx-fast-2k）
+### 4.2 实机验证（`scripts/probe-2k-aspect.mjs`，本机单卡，ref2v-ctx-fast-2k）
 
 **产物尺寸从 mp4 box 直读**（不信工具自报），三项都做了硬校验：尺寸 == 推导交付、画幅 == 请求比例、音轨存在。
 

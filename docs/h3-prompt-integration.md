@@ -117,7 +117,7 @@ skills/
 | 镜头表 `音频与对白轨.音效` + `overall_soundscape` | `overall_soundscape`（环境音、物理音、非语言人声，1–4 句） |
 | BGM 意图 / 项目简报的情绪音乐 | `non_diegetic_music`（乐器、速度、节奏、动态；无则 `N/A`） |
 | 镜头表 `参考锚点`（地标 / 人物位置 / 光位） | `subject_definitions` 的 `<Subject N>`（角色/环境从哪张参考卡来）+ `detailed_description` 中的空间锚点描述；`retention_analysis` 标注 fully_preserved 等关系 |
-| 角色卡 / 场景卡（ref_nodes） | `<Subject N>` 定义（外观/环境特征）+ 参考图在 `ref_nodes` 槽位；**形态随视频档位（`fast` 单视图 / `balanced`·`quality` 三视图横排）、零文字硬规则不变** |
+| 角色卡 / 场景卡（ref_nodes） | `<Subject N>` 定义（外观/环境特征）+ 参考图在 `ref_nodes` 槽位；**角色卡双版本（视频引用版本由 STEP 0 用户选择；`fast` 只能单视图 / `balanced`·`quality` 可选单视图或三视图）、零文字硬规则不变** |
 | 镜头表 `字幕` 字段 | ① 对白进 `<d>`；② 字幕以英文双引号 on-screen text 声明**内嵌 `detailed_description` 对白处**（实验定稿，见 §5.4） |
 | 现有 `[AUDIO_MODE:...][SPEAKER:...]` 前缀 | **不再作为前缀**；其语义（dialogue/silent、单说话人、非说话人闭嘴）已内化进 `detailed_description`；实验确认无副作用后移除 |
 
@@ -154,13 +154,14 @@ h3-prompt-writing 输出 **H3 结构核心**（六段式 / 三段式 + 对齐指
 | `minimax-h3-*-quality` | `quality` · 20 步 | ✅ 逐字一致 |
 | `minimax-h3-ref2v-balanced-pdd` | `balanced` · PDD Acc-8Step nfe=8 | ✅ **逐字一致（n=3：2 seed 短句 + 15 字长句）** |
 | `minimax-h3-*-balanced`（lightx2v 768p LoRA） | `balanced` · 8 步 | ❌ 整段未烧（2026-09-14 独立复现） |
+| `minimax-h3-*-balanced-pika`（Pika H3 Flex） | `balanced` · 6 步（lcm + 固定 sigma） | ✅ **逐字一致（n=3：2 张角色卡 × 5/14/15 字台词，2026-11-06）** |
 | `minimax-h3-*-fast` | `fast` · 4 步 | ⚠️ 烧了但有错字 |
 
 三条读法（**实证，不是规范**）：
 
-1. **字幕能力是实现级属性**：同一 `balanced` 档，PDD 实现逐字烧、lightx2v 实现整段不烧 ⇒ 档位名不能作为判据；「某档整段未烧」这类结论必须绑定当时的实现。
-2. **换实现不用改 prompt**：四条定稿写法与实现无关（同一份 prompt 在 `quality` 与 PDD 上都逐字烧出）。
-3. **字幕出镜窗比声明短（模型级）**：只给结束点 `~4.0s` 时，PDD 与 `quality` 都在 **2–3s** 就消失（帧 84/108 无字幕）⇒ 排期按台词长度估。
+1. **字幕能力是实现级属性**：同一 `balanced` 档，PDD / Pika 实现逐字烧、lightx2v 实现整段不烧 ⇒ 档位名不能作为判据；「某档整段未烧」这类结论必须绑定当时的实现。
+2. **换实现不用改 prompt**：四条定稿写法与实现无关（同一份 prompt 在 `quality`、PDD、Pika 上都逐字烧出）。
+3. **字幕出镜窗不跟声明走（模型级）**：只给结束点 `~4.0s` 时，窗口由模型决定且随台词长度变化——5 字短句实测 2–3s 就消失（帧 84/108 无字幕），14–15 字长句则**挂到片尾**（4.5s 仍在，Pika 与 PDD 都是）。⇒ 排期按台词长度估，不要按声明的结束点；需要「字幕必须消失」的镜头要拆短句或另加处理。
 4. 画面内英文标牌（`"Moon Base 7"`）在 `quality` 与 lightx2v `balanced` 都逐字一致（PDD 侧未测）——差异是「对白联动字幕」特有，不外推到所有画面内文字。
 
 **规范侧**（写法四条、失败写法、容量阈值、档位 / 实现策略）以 `skills/h3-prompt-writing/SKILL.md`「字幕与画面内文案（唯一权威版）」为准，本节不复述。
