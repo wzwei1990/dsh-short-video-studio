@@ -5,6 +5,13 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### v1.20.1 — 修「档位读取中…」永久卡死
+
+> **修复**：客户端 `loadTierMatrix()` 在 `/api/workflows` 请求失败时（例如插件正在重装、路由短暂 404），把失败的 promise 永久缓存，导致图片/视频条的档位下拉**永远**停在「档位读取中…」，只能刷新页面。
+
+- **失败不再缓存**：请求失败或返回 `ok:false` 时清掉 `tierMatrixPromise`，下次挂载/交互会重新请求。
+- 影响面仅前端矩阵加载，不改任何能力与清单。
+
 ### v1.20.0 — 图生图支持多参考图（1–4 张，换装可用）
 
 > **修复**：`image.image2image` 的实现层一直支持多图（导入清单声明 `refs → image${i+1}`、runner 按数组循环上传），但工具入口与界面都只放 1 张，导致「人像 + 服装」这类多图参考（换装）无法使用。
