@@ -1,6 +1,6 @@
 ---
 name: image-generate
-description: 把「提示词 + 尺寸/档位/张数 + 可选单张参考图」生成为一张或数张图片，支持文生图（t2i）与参考图生图（i2i 改绘）。适用于「输入框手动生成」这条轻量链路：用户在输入框用 `/image-generate` 斜杠命令加载本 skill、在工具条选参数、写 prompt，发送后由本 skill 解析命令行参数并调度图片生成工具出图并落画布。不适用于完整片型流程（简报/大纲/镜头表/分镜/逐镜交付），那些请用 story-short-generator 或 brand-promo-video-generator。
+description: 把「提示词 + 尺寸/档位/张数 + 可选 1–4 张参考图（多图用于换装 / 人像+服装等）」生成为一张或数张图片，支持文生图（t2i）与参考图生图（i2i 改绘）。适用于「输入框手动生成」这条轻量链路：用户在输入框用 `/image-generate` 斜杠命令加载本 skill、在工具条选参数、写 prompt，发送后由本 skill 解析命令行参数并调度图片生成工具出图并落画布。不适用于完整片型流程（简报/大纲/镜头表/分镜/逐镜交付），那些请用 story-short-generator 或 brand-promo-video-generator。
 whenToUse: |
   用户消息以 `/image-generate` 斜杠命令开头（内联 `type/tier/size/count/refs` 参数 + 空行后的 prompt 正文），或用户要求「用输入框手动生成一张图片 / 文生图 / 参考图生图」时使用。档位由注册表决定（一个能力多档，具体见 `comfy_list_workflows`；旧参数 `mode=` 为兼容别名）。
 ---
@@ -52,7 +52,7 @@ Keep the flying pig exactly as it is, only change the sky from daytime blue to a
 | `ratio` | 画面比例（仅 t2i） | 16:9 |
 | `size` | 显式宽×高，已 snap32、`x` 分隔（仅 t2i） | 1344x768 |
 | `count` | 生成张数（1–4） | 2 |
-| `refs` | 画布节点 id（i2i，单个，作 `ref_nodes`） | c71ee706-… |
+| `refs` | 画布节点 id（i2i，1–4 个，逗号分隔，作 `ref_nodes`；多图按顺序注入 image1..image4） | c71ee706-… |
 
 **图片档位口径（与视频同一套）**：图片能力已并入统一档位体系（fast / balanced / quality，一档一清单）：
 
@@ -63,7 +63,7 @@ Keep the flying pig exactly as it is, only change the sky from daytime blue to a
 ## 流程
 
 1. **解析字段**：从任务消息读出参数头各字段与空行后的 prompt 正文。缺字段用默认值（类型 t2i、比例 16:9、张数 1）；无 prompt 则回报缺什么，不瞎猜。
-2. **校验前置**：`canvas_get_node` / `canvas_list_nodes` 核对参考节点存在且为图片节点（i2i 必须有**恰好 1 个** `refs`；多个或缺失都回报「请上传/提供一张参考图节点 id」，不拿其它节点顶替）。参考图硬规则见下。
+2. **校验前置**：`canvas_get_node` / `canvas_list_nodes` 核对参考节点存在且为图片节点（i2i 必须有 **1–4 个** `refs`（多图如换装：先人物、后服装）；缺失回报「请上传/提供参考图节点 id」，不拿其它节点顶替）。参考图硬规则见下。
 3. **分辨率**：
    - t2i：传消息里的 `尺寸`（`width`/`height`）时以它为准（snap32）；没带就交给档位推导（画布比例 × 该档长边）。
    - i2i：**尺寸跟随参考图**（按档位预算等比缩放），不传 width/height。
