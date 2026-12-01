@@ -70,6 +70,9 @@ const BASE = [
 ]
 const registry = makeRegistry(BASE)
 
+/** 只含内置清单的注册表：用户导入的自定义清单（_source='user'）不参与可用性断言，否则假探针会把它们判成缺节点。 */
+const builtinRegistry = () => makeRegistry(_internals.getRegistry().manifests.filter((m) => m._source !== 'user'))
+
 /** 探针：nodes 里的类视为已注册，返回 false；probeUnknown=true 时一律返回 null（模拟离线）。 */
 const probeWith = (nodes, unknown = false) => async (cls) => {
   if (unknown) return null
@@ -292,7 +295,7 @@ console.log('\n[9] describeTierMatrix（UI/技能数据源）')
 console.log('\n[10] 拆分迁移：新 id 继承旧配置（不丢用户的 int8 资产选择）')
 {
   const I = _internals
-  const reg = I.getRegistry()
+  const reg = builtinRegistry()
   // 只针对 H3 族：这里查的是「id 拆分后新 id 能否继承旧 id 的配置」，
   // 新能力（如 video.upscale）没有旧 id，不该被要求造一个假的继承入口。
   const h3 = reg.manifests.filter((m) => m.tier && !m.internal && m.id.startsWith('minimax-h3-'))
@@ -316,7 +319,7 @@ console.log('\n[10] 拆分迁移：新 id 继承旧配置（不丢用户的 int8
 console.log('\n[11] PDD：四个普通清单（不单列策略，由用户组合命名）')
 {
   const I = _internals
-  const reg = I.getRegistry()
+  const reg = builtinRegistry()
   const mx = await describeTierMatrix(reg, { probe: SOL_PRESENT, cfg: {} })
   for (const [cap, pddId, solId] of [
     [R, 'minimax-h3-ref2v-balanced-pdd', 'minimax-h3-ref2v-ctx-balanced-pdd-solattn'],
