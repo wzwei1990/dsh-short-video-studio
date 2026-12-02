@@ -617,3 +617,9 @@ table.node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .garment-cell.busy{opacity:.55;cursor:progress}
 .garment-cell.done{border-color:var(--ok)}
 .garment-cell.done::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--ok);font-weight:700}
+
+/* ---- 卡片拖拽排序 ---- */
+.node[draggable="true"]{cursor:grab}
+.node.dragging{opacity:.5}
+.node.drop-before{box-shadow:0 -3px 0 0 var(--accent)}
+.node.drop-after{box-shadow:0 3px 0 0 var(--accent)}

@@ -55,16 +55,23 @@ import { markdownToHtml } from './markdown.js'
   }
 
   // 分组筛选 / 组内排序（按会话记忆；''=全部分组）
+  // 排序键自带方向：order（自定义，无方向）/ created-desc / created-asc / title-asc / title-desc
   const VIEW_KEY = 'dsh-svs-view:' + sessionId
+  const SORT_KEYS = ['order', 'created-desc', 'created-asc', 'title-asc', 'title-desc']
   let groupFilter = ''
-  let sortBy = 'order'
+  let sortKey = 'created-desc' // 默认：创建时间 ↓ 新→旧（新卡片在最上面）
   try {
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')
     if (typeof saved.groupFilter === 'string') groupFilter = saved.groupFilter
-    if (['order', 'created', 'title'].includes(saved.sortBy)) sortBy = saved.sortBy
+    if (SORT_KEYS.includes(saved.sortKey)) sortKey = saved.sortKey
+    // 兼容旧版：{sortBy:'created', sortDir:'desc'} → created-desc
+    else if (['created', 'title'].includes(saved.sortBy)) {
+      sortKey = saved.sortBy + (saved.sortDir === 'desc' ? '-desc' : '-asc')
+      if (!SORT_KEYS.includes(sortKey)) sortKey = saved.sortBy + '-desc'
+    }
   } catch {}
   function saveView() {
-    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ groupFilter, sortBy })) } catch {}
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ groupFilter, sortKey })) } catch {}
   }
 
   // 当前项目快照（配置面板 / 影响预览用）
@@ -1046,10 +1053,73 @@ import { markdownToHtml } from './markdown.js'
     return parts.join(' · ')
   }
 
+  // ---- 画布卡片拖拽排序（仅「自定义顺序」可用）--------------------------------
+  // 语义：把被拖的节点插到目标节点之前/之后（存储顺序 order 全量重排后提交）。
+  // 筛选状态下也允许：按**全量顺序**计算插入位，只重排可见子集之间的关系，其它节点相对次序不变。
+  let dragNodeId = null
+  function attachCardDrag(card, node) {
+    card.draggable = true
+    card.addEventListener('dragstart', (e) => {
+      dragNodeId = node.id
+      card.classList.add('dragging')
+      try {
+        e.dataTransfer.effectAllowed = 'move'
+        e.dataTransfer.setData('text/plain', node.id)
+      } catch {}
+    })
+    card.addEventListener('dragend', () => {
+      dragNodeId = null
+      card.classList.remove('dragging')
+      document.querySelectorAll('.node.drop-before,.node.drop-after').forEach((el) => el.classList.remove('drop-before', 'drop-after'))
+    })
+    card.addEventListener('dragover', (e) => {
+      if (!dragNodeId || dragNodeId === node.id) return
+      e.preventDefault()
+      try { e.dataTransfer.dropEffect = 'move' } catch {}
+      const r = card.getBoundingClientRect()
+      const after = e.clientY > r.top + r.height / 2
+      card.classList.toggle('drop-before', !after)
+      card.classList.toggle('drop-after', after)
+    })
+    card.addEventListener('dragleave', () => {
+      card.classList.remove('drop-before', 'drop-after')
+    })
+    card.addEventListener('drop', (e) => {
+      if (!dragNodeId || dragNodeId === node.id) return
+      e.preventDefault()
+      const r = card.getBoundingClientRect()
+      const after = e.clientY > r.top + r.height / 2
+      const moving = dragNodeId
+      card.classList.remove('drop-before', 'drop-after')
+      dropReorder(moving, node.id, after)
+    })
+  }
+
+  /** 把 moving 插到 target 前/后（按全量 order 计算，再整表提交）。 */
+  async function dropReorder(movingId, targetId, after) {
+    if (!currentProject) return
+    const all = [...(currentProject.nodes || [])].sort((a, b) => (a.order || 0) - (b.order || 0))
+    const from = all.findIndex((n) => n.id === movingId)
+    const to = all.findIndex((n) => n.id === targetId)
+    if (from < 0 || to < 0 || movingId === targetId) return
+    const [moved] = all.splice(from, 1)
+    const ti = all.findIndex((n) => n.id === targetId)
+    const insertAt = after ? ti + 1 : ti
+    all.splice(insertAt, 0, moved)
+    try {
+      await api('/canvas/reorder', { method: 'POST', body: JSON.stringify({ nodeIds: all.map((n) => n.id) }) })
+      await load()
+    } catch (e) {
+      alertBox('调整顺序失败：' + (e.message || String(e)))
+    }
+  }
+
   function nodeCard(node) {
     const card = document.createElement('div')
     card.className = 'node'
     card.dataset.nodeId = node.id
+    // 拖拽排序：只在「自定义顺序 + 正序」下有意义（按时间/标题排序、或降序视图时拖拽与存储顺序冲突）
+    if (sortKey === 'order') attachCardDrag(card, node)
     const lane = nodeLane(node)
     if (lane === 'discard') card.classList.add('deprecated')
     else if (lane === 'frames') card.classList.add('frame-node')
@@ -1346,7 +1416,9 @@ import { markdownToHtml } from './markdown.js'
       + ' · 自检 ' + (project.settings?.shotGate === 'off' ? '关闭' : project.settings?.shotGate === 'frames' ? '抽帧' : '开启')
       + ' · 节点 ' + nodes.length
       + (groupFilter ? ' · 筛选 ' + groupTitle(groupFilter) : '')
-      + (sortBy === 'created' ? ' · 排序 创建时间' : sortBy === 'title' ? ' · 排序 标题' : '')
+      + (sortKey === 'order' ? ' · 排序 自定义'
+        : sortKey.startsWith('created') ? ' · 排序 时间' + (sortKey.endsWith('-desc') ? '↓' : '↑')
+        : ' · 排序 标题' + (sortKey.endsWith('-desc') ? ' Z→A' : ' A→Z'))
       + (nodes.length ? '（主线 ' + main.length + (frames.length ? ' · 抽帧 ' + frames.length : '') + (discards.length ? ' · 作废 ' + discards.length : '') + '）' : '')
 
     if (nodes.length === 0) {
@@ -1394,9 +1466,11 @@ import { markdownToHtml } from './markdown.js'
       renderGroupFilter()
     }
     const sortWithin = (list) => {
+      if (sortKey === 'order') return [...list] // 自定义顺序：保持 order 字段（拖拽/上下移动改它）
       const out = [...list]
-      if (sortBy === 'created') out.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
-      else if (sortBy === 'title') out.sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh-Hans-CN'))
+      if (sortKey.startsWith('created')) out.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+      else out.sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh-Hans-CN'))
+      if (sortKey.endsWith('-asc')) out.reverse()
       return out
     }
 
@@ -1481,17 +1555,36 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 平滑滚动到指定节点并在卡片上闪一下。 */
-  function locateNode(nodeId) {
+  // 定位会因图片懒加载而偏移（图未加载时卡片更矮，算出的滚动目标偏上）：
+  // 先粗定位，再在布局稳定后多次校正；用户自己滚走就停止校正。
+  let pendingLocateId = null
+  let lastProgrammaticScrollAt = 0
+
+  function alignNode(nodeId, smooth) {
     const card = el.canvas.querySelector('.node[data-node-id="' + nodeId + '"]')
-    if (!card) return
+    if (!card) return false
     const c = el.canvas
     const rect = card.getBoundingClientRect()
     const top = rect.top - c.getBoundingClientRect().top + c.scrollTop
     const target = Math.max(0, top - (c.clientHeight - rect.height) / 2)
-    c.scrollTo({ top: target, behavior: 'smooth' })
-    card.classList.remove('flash')
-    void card.offsetWidth // 重启动画
-    card.classList.add('flash')
+    lastProgrammaticScrollAt = Date.now()
+    c.scrollTo({ top: target, behavior: smooth ? 'smooth' : 'auto' })
+    return true
+  }
+
+  function locateNode(nodeId, opts = {}) {
+    if (!alignNode(nodeId, opts.smooth !== false)) return
+    const card = el.canvas.querySelector('.node[data-node-id="' + nodeId + '"]')
+    if (card) {
+      card.classList.remove('flash')
+      void card.offsetWidth // 重启动画
+      card.classList.add('flash')
+    }
+    pendingLocateId = nodeId
+    // 图片陆续加载完成会改变高度 → 多档延时校正（用户未手动滚走时）
+    for (const ms of [150, 400, 900, 1600]) {
+      setTimeout(() => { if (pendingLocateId === nodeId) alignNode(nodeId, false) }, ms)
+    }
   }
 
   /** 定位到最新主线节点（手动：空白点击 / 📍 按钮 / 跟随模式共用）。 */
@@ -1621,9 +1714,9 @@ import { markdownToHtml } from './markdown.js'
     })
   }
   if (el.sortBy) {
-    el.sortBy.value = sortBy
+    el.sortBy.value = sortKey
     el.sortBy.addEventListener('change', () => {
-      sortBy = el.sortBy.value || 'order'
+      sortKey = SORT_KEYS.includes(el.sortBy.value) ? el.sortBy.value : 'order'
       saveView()
       const p = currentProject
       if (p) render(p)
@@ -1653,6 +1746,16 @@ import { markdownToHtml } from './markdown.js'
     })
   }
   el.canvas.addEventListener('scroll', syncJump, { passive: true })
+
+  // 定位校正配套：图片加载完成 → 立刻重对齐；用户自己滚动（非程序滚动）→ 停止校正
+  el.canvas.addEventListener('load', (e) => {
+    const t = e.target
+    if (!pendingLocateId || !t || t.tagName !== 'IMG') return
+    requestAnimationFrame(() => { if (pendingLocateId) alignNode(pendingLocateId, false) })
+  }, true)
+  el.canvas.addEventListener('scroll', () => {
+    if (pendingLocateId && Date.now() - lastProgrammaticScrollAt > 500) pendingLocateId = null
+  }, { passive: true })
   window.addEventListener('resize', syncJump)
 
   if (!sessionId) {

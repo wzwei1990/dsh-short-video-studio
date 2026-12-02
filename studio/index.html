@@ -35,10 +35,12 @@
       <button class="btn" id="add-assets" type="button" title="把已入库的跨会话资产（角色/场景/风格锚点）取到当前画布">📚 资产库</button>
       <button class="btn" id="garment-lib" type="button" title="内置服装素材库（写实 / 动漫 / 人像，来源 paipiange/nvzhuang，MIT）：点图加入画布，可作图生图的服装参考">👗 服装库</button>
       <select class="btn" id="group-filter" title="按分组筛选：只显示该分组的节点（不影响抽帧/作废收纳区）"></select>
-      <select class="btn" id="sort-by" title="组内排序方式">
-        <option value="order">手动顺序</option>
-        <option value="created">按创建时间</option>
-        <option value="title">按标题</option>
+      <select class="btn" id="sort-by" title="组内排序方式：自定义顺序＝由拖拽/上下移动决定；其余为自动排序（带方向）">
+        <option value="order">自定义顺序</option>
+        <option value="created-desc">创建时间 ↓ 新→旧</option>
+        <option value="created-asc">创建时间 ↑ 旧→新</option>
+        <option value="title-asc">标题 A→Z</option>
+        <option value="title-desc">标题 Z→A</option>
       </select>
       <label class="follow" id="follow-toggle" title="勾选后：进入画布自动定位到最新主线节点；Agent 对话期间新增主线节点会自动滚动跟随（按会话记忆勾选状态）">
         <input type="checkbox" id="autofollow">
