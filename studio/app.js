@@ -64,10 +64,11 @@ import { markdownToHtml } from './markdown.js'
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')
     if (typeof saved.groupFilter === 'string') groupFilter = saved.groupFilter
     if (SORT_KEYS.includes(saved.sortKey)) sortKey = saved.sortKey
-    // 兼容旧版：{sortBy:'created', sortDir:'desc'} → created-desc
+    // 兼容旧版：{sortBy:'created'} 没有方向字段 → 一律按「新→旧」迁移（不能默认成 asc）
     else if (['created', 'title'].includes(saved.sortBy)) {
-      sortKey = saved.sortBy + (saved.sortDir === 'desc' ? '-desc' : '-asc')
-      if (!SORT_KEYS.includes(sortKey)) sortKey = saved.sortBy + '-desc'
+      const dir = saved.sortDir === 'asc' ? 'asc' : 'desc'
+      sortKey = saved.sortBy + '-' + dir
+      if (!SORT_KEYS.includes(sortKey)) sortKey = 'created-desc'
     }
   } catch {}
   function saveView() {
