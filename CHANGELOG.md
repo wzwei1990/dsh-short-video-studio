@@ -5,6 +5,14 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.6 — 画布分组筛选/排序 · 服装素材库 · 版本线切到 fork 线
+
+> **版本线变更**：本仓库是 `fengyungithub/dsh-short-video-studio` 的 fork，从此版本号改为 `<上游基线>-fork.<序号>`（本条 = 基于上游 1.19.0 的第 6 个 fork 提交）。原因与同步流程见 [`docs/fork-sync.md`](docs/fork-sync.md)：避免与上游同号、同步冲突时有固定口径。
+
+- **画布：分组筛选 + 组内排序**（顶栏两个下拉）：`全部分组 / 各分组` 筛选（不影响抽帧与作废收纳区）、`手动顺序 / 按创建时间 / 按标题` 排序；按会话记忆，筛过的分组被删会自动回退。
+- **服装素材库**（顶栏「👗 服装库」）：内置 `studio/garment-index.json` 索引（写实 1407 / 动漫 1320，来源 `paipiange/nvzhuang`，MIT），只索引 id，原图按需从 raw.githubusercontent.com 拉取并写成画布图片节点（`params.source=garment-lib`）。新增 `GET /api/garment/list`、`POST /api/garment/to-canvas`。**不含人像**：真人肖像对我们无用且会触发真人审核风险。
+- 新增 `docs/fork-sync.md`：版本线规则、同步四步、冲突处理口径、本地功能清单、已知测试基线。
+
 ### v1.20.4 — 图片三档长边统一为 1152 / 1344 / 2048；文档不再写死数字
 
 > **背景**：图片档位长边由**各家族清单自己声明**。实测对照发现两组不一致：内置 FLUX·Qwen 是 1024 / 1344 / 2048（三档递进），而本机导入的 API 家族原先写 1824 / 2048 / 2048（后两档尺寸相同，且 fast 偏大）。

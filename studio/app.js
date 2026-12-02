@@ -49,6 +49,22 @@ import { markdownToHtml } from './markdown.js'
     followToggle: document.getElementById('follow-toggle'),
     addUpload: document.getElementById('add-upload'),
     addAssets: document.getElementById('add-assets'),
+    garmentLib: document.getElementById('garment-lib'),
+    groupFilter: document.getElementById('group-filter'),
+    sortBy: document.getElementById('sort-by'),
+  }
+
+  // 分组筛选 / 组内排序（按会话记忆；''=全部分组）
+  const VIEW_KEY = 'dsh-svs-view:' + sessionId
+  let groupFilter = ''
+  let sortBy = 'order'
+  try {
+    const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')
+    if (typeof saved.groupFilter === 'string') groupFilter = saved.groupFilter
+    if (['order', 'created', 'title'].includes(saved.sortBy)) sortBy = saved.sortBy
+  } catch {}
+  function saveView() {
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ groupFilter, sortBy })) } catch {}
   }
 
   // 当前项目快照（配置面板 / 影响预览用）
@@ -132,6 +148,27 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 分组输入框的候选列表（本项目已出现的分组），全页共享一个 datalist。 */
+  /** 分组筛选下拉：'全部' + 每个已出现分组（保持 groupOrder 顺序）。 */
+  function renderGroupFilter() {
+    const sel = el.groupFilter
+    if (!sel) return
+    const cur = groupFilter
+    sel.innerHTML = ''
+    const all = document.createElement('option')
+    all.value = ''
+    all.textContent = '全部分组'
+    sel.appendChild(all)
+    for (const g of knownGroups) {
+      const opt = document.createElement('option')
+      opt.value = g
+      opt.textContent = groupTitle(g)
+      sel.appendChild(opt)
+    }
+    // 记忆的分组不在了 → 回退到「全部」
+    sel.value = knownGroups.includes(cur) ? cur : ''
+    if (sel.value !== groupFilter) { groupFilter = sel.value; saveView() }
+  }
+
   function renderGroupDatalist() {
     let dl = document.getElementById('dsh-svs-groups')
     if (!dl) {
@@ -576,8 +613,107 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 手动添加资产 ②：从跨会话资产库带缩略图取用 / 删除。 */
-  async function openAssetLibrary() {
-    const dlg = openDialog('跨会话资产库 · 点卡片加入画布')
+  // ---- 服装素材库（内置索引 + 按需下载；来源 paipiange/nvzhuang，MIT）----------
+  const GARMENT_KINDS = [['real', '写实服装'], ['anime', '动漫服装']]
+  const GARMENT_RAW = 'https://raw.githubusercontent.com/paipiange/nvzhuang/main'
+  const GARMENT_DIRS = { real: 'assets/img', anime: 'assets/anime/img' }
+
+  async function openGarmentLibrary() {
+    const dlg = openDialog('服装素材库 · 点图加入画布')
+    const body = dlg.body
+    const foot = dlg.foot
+    let kind = 'real'
+    let query = ''
+    let index = null
+
+    function paint() {
+      body.innerHTML = ''
+      foot.innerHTML = ''
+      const bar = document.createElement('div')
+      bar.className = 'garment-bar'
+      for (const [k, label] of GARMENT_KINDS) {
+        const n = ((index && index[k]) || []).length
+        const b = dialogBtn(label + ' · ' + n, () => { kind = k; paint() }, k === kind ? 'primary' : '')
+        bar.appendChild(b)
+      }
+      const input = document.createElement('input')
+      input.type = 'search'
+      input.placeholder = '按编号搜索（如 AUT-0001）'
+      input.value = query
+      input.className = 'garment-search'
+      input.addEventListener('input', () => { query = input.value.trim().toUpperCase(); grid() })
+      bar.appendChild(input)
+      body.appendChild(bar)
+
+      const g = document.createElement('div')
+      g.className = 'garment-grid'
+      body.appendChild(g)
+      foot.appendChild(dialogBtn('关闭', () => dlg.close()))
+      grid()
+
+      function grid() {
+        g.innerHTML = ''
+        const ids = ((index && index[kind]) || []).filter((id) => !query || String(id).toUpperCase().includes(query))
+        if (!ids.length) {
+          const p = document.createElement('p')
+          p.className = 'lib-empty-hint'
+          p.textContent = '没有匹配的素材'
+          g.appendChild(p)
+          return
+        }
+        for (const id of ids.slice(0, 300)) {
+          const cell = document.createElement('button')
+          cell.type = 'button'
+          cell.className = 'garment-cell'
+          cell.title = '加入画布：' + id
+          const img = document.createElement('img')
+          img.loading = 'lazy'
+          img.alt = id
+          img.src = GARMENT_RAW + '/' + GARMENT_DIRS[kind] + '/' + id + '.webp'
+          const cap = document.createElement('span')
+          cap.textContent = id
+          cell.appendChild(img)
+          cell.appendChild(cap)
+          cell.addEventListener('click', () => addGarment(kind, id, cell))
+          g.appendChild(cell)
+        }
+        if (ids.length > 300) {
+          const p = document.createElement('p')
+          p.className = 'lib-empty-hint'
+          p.textContent = '只显示前 300 个（用搜索缩小范围）'
+          g.appendChild(p)
+        }
+      }
+    }
+
+    async function addGarment(k, id, cell) {
+      cell.disabled = true
+      cell.classList.add('busy')
+      try {
+        await api('/garment/to-canvas', { method: 'POST', body: JSON.stringify({ id, kind: k, title: '服装 ' + id }) })
+        cell.classList.remove('busy')
+        cell.classList.add('done')
+        cell.title = id + ' 已加入画布'
+        await load()
+      } catch (e) {
+        cell.disabled = false
+        cell.classList.remove('busy')
+        alertBox('加入失败：' + (e.message || String(e)))
+      }
+    }
+
+    body.innerHTML = '<p class="lib-empty-hint">读取素材索引…</p>'
+    try {
+      index = await api('/garment/list')
+    } catch (e) {
+      body.innerHTML = '<p class="lib-empty-hint">读取服装索引失败：' + escapeHtml(e.message || String(e)) + '</p>'
+      foot.appendChild(dialogBtn('关闭', () => dlg.close()))
+      return
+    }
+    paint()
+  }
+
+  async function openAssetLibrary() {    const dlg = openDialog('跨会话资产库 · 点卡片加入画布')
     const body = dlg.body
     const foot = dlg.foot
 
@@ -1209,6 +1345,8 @@ import { markdownToHtml } from './markdown.js'
       + ' · 审查 ' + (project.settings?.reviewMode === 'batch' ? '批量' : '逐镜')
       + ' · 自检 ' + (project.settings?.shotGate === 'off' ? '关闭' : project.settings?.shotGate === 'frames' ? '抽帧' : '开启')
       + ' · 节点 ' + nodes.length
+      + (groupFilter ? ' · 筛选 ' + groupTitle(groupFilter) : '')
+      + (sortBy === 'created' ? ' · 排序 创建时间' : sortBy === 'title' ? ' · 排序 标题' : '')
       + (nodes.length ? '（主线 ' + main.length + (frames.length ? ' · 抽帧 ' + frames.length : '') + (discards.length ? ' · 作废 ' + discards.length : '') + '）' : '')
 
     if (nodes.length === 0) {
@@ -1245,8 +1383,24 @@ import { markdownToHtml } from './markdown.js'
     }
     knownGroups = [...groups.keys()]
     renderGroupDatalist()
+    renderGroupFilter()
 
-    for (const [group, groupNodes] of groups) {
+    // 分组筛选：选中某个分组时只渲染它（抽帧/作废收纳区不受影响，仍在页尾）
+    const visibleGroups = groupFilter ? [...groups.entries()].filter(([g]) => g === groupFilter) : [...groups.entries()]
+    if (groupFilter && visibleGroups.length === 0) {
+      // 记忆的分组已不存在（改名/删除）→ 自动回到「全部分组」
+      groupFilter = ''
+      saveView()
+      renderGroupFilter()
+    }
+    const sortWithin = (list) => {
+      const out = [...list]
+      if (sortBy === 'created') out.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
+      else if (sortBy === 'title') out.sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh-Hans-CN'))
+      return out
+    }
+
+    for (const [group, groupNodes] of visibleGroups) {
       if (groupNodes.length === 0) continue
       const section = document.createElement('section')
       section.className = 'group'
@@ -1254,7 +1408,7 @@ import { markdownToHtml } from './markdown.js'
       h.className = 'group-title'
       h.textContent = groupTitle(group) + ' · ' + groupNodes.length
       section.appendChild(h)
-      for (const n of groupNodes) section.appendChild(nodeCard(n))
+      for (const n of sortWithin(groupNodes)) section.appendChild(nodeCard(n))
       el.canvas.appendChild(section)
     }
 
@@ -1456,6 +1610,26 @@ import { markdownToHtml } from './markdown.js'
   el.refresh.addEventListener('click', load)
   if (el.config) el.config.addEventListener('click', openConfigPanel)
 
+  // 分组筛选 / 组内排序：改完立即重渲染（不发请求）
+  if (el.groupFilter) {
+    el.groupFilter.value = groupFilter
+    el.groupFilter.addEventListener('change', () => {
+      groupFilter = el.groupFilter.value || ''
+      saveView()
+      const p = currentProject
+      if (p) render(p)
+    })
+  }
+  if (el.sortBy) {
+    el.sortBy.value = sortBy
+    el.sortBy.addEventListener('change', () => {
+      sortBy = el.sortBy.value || 'order'
+      saveView()
+      const p = currentProject
+      if (p) render(p)
+    })
+  }
+
   // 手动添加资产：顶栏按钮（空画布空态的 CTA 在 render 里单独绑定）。
   // 按钮文案在 index.html 里是「上传图片」；这里以 JS 统一改成「上传素材」，避免文案和 accept（图片 + 音频）不一致。
   if (el.addUpload) {
@@ -1464,6 +1638,7 @@ import { markdownToHtml } from './markdown.js'
     el.addUpload.addEventListener('click', () => chooseFilesAndUpload())
   }
   if (el.addAssets) el.addAssets.addEventListener('click', () => openAssetLibrary())
+  if (el.garmentLib) el.garmentLib.addEventListener('click', () => openGarmentLibrary())
 
   // 点击画布空白处 → 定位到最新主线节点（点卡片/按钮等交互元素不触发）
   el.canvas.addEventListener('click', (e) => {

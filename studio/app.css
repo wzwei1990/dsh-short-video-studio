@@ -605,3 +605,15 @@ table.node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
   font-size: 14px;
   margin-bottom: 14px;
 }
+
+/* ---- 服装素材库面板 ---- */
+.garment-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.garment-search{flex:1 1 200px;min-width:160px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:inherit;font-size:13px}
+.garment-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:60vh;overflow:auto}
+.garment-cell{position:relative;display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--panel);cursor:pointer;overflow:hidden}
+.garment-cell img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--media-bg)}
+.garment-cell span{font-size:11px;opacity:.7;padding:2px 4px 6px;text-align:center}
+.garment-cell:hover{border-color:var(--accent)}
+.garment-cell.busy{opacity:.55;cursor:progress}
+.garment-cell.done{border-color:var(--ok)}
+.garment-cell.done::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--ok);font-weight:700}
