@@ -5,6 +5,15 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### v1.20.3 — 文生图补回档位选择（原来只能用默认档）
+
+> **修复**：图片条沿用旧版布局「t2i 只给比例、i2i 只给档位」。图片能力并入 tier 体系后，`image.text2image` 同样有 fast/balanced/quality（长边 1024/1344/2048），但文生图既没有档位下拉、命令行也不拼 `tier=` ⇒ 永远按服务端默认档（quality）出图。
+
+- **档位下拉对 t2i / i2i 都显示**（能力按类型取 `image.text2image` / `image.image2image`）。
+- **t2i 命令行补 `tier=`**：`/image-generate type=t2i tier=fast ratio=16:9 size=… count=…`。
+- 尺寸提示随档位变化（长边 1024 / 1344 / 2048）。
+- `skills/image-generate`：tier 说明从「仅 i2i」改为「t2i 与 i2i 都支持」。
+
 ### v1.20.2 — 图片条档位永远停在「档位读取中…」
 
 > **修复**：图片条取 i2i 档位用的是 `modesOf()`，它只读「未分档」清单的 `unclassified[0].modes`；而图片能力早已并入 tier 体系（`tiered:true`、`tiers:[fast,balanced,quality]`、`unclassified:[]`），于是返回空数组，界面永久显示「档位读取中…」。
