@@ -48,7 +48,7 @@ Keep the flying pig exactly as it is, only change the sky from daytime blue to a
 |---|---|---|
 | prompt（空行后的正文） | 画面描述（t2i）或「保留什么、改什么」的改动描述（i2i） | 一只戴草帽的橘猫… |
 | `type` | `t2i`（文生图）或 `i2i`（参考图生图） | t2i |
-| `tier` | **t2i 与 i2i 都支持**：`fast` / `balanced` / `quality`（缺省 quality）。t2i 决定长边（1024 / 1344 / 2048），i2i 决定参考图重采样预算（768² / 1056² / 2048²） | quality |
+| `tier` | **t2i 与 i2i 都支持**：`fast` / `balanced` / `quality`（缺省 quality）。长边由**所选家族的清单声明**，以 `comfy_list_workflows` 的「长边」列为准（各家族不同：内置 FLUX·Qwen 是 1024 / 1344 / 2048 递进；API 家族受供应商尺寸规则约束，可能不同），**不要在文档或代码里写死** | quality |
 | `ratio` | 画面比例（仅 t2i） | 16:9 |
 | `size` | 显式宽×高，已 snap32、`x` 分隔（仅 t2i） | 1344x768 |
 | `count` | 生成张数（1–4） | 2 |
@@ -56,8 +56,8 @@ Keep the flying pig exactly as it is, only change the sky from daytime blue to a
 
 **图片档位口径（与视频同一套）**：图片能力已并入统一档位体系（fast / balanced / quality，一档一清单）：
 
-- **t2i（`image.text2image`）**：`comfy_generate_image(..., tier=档位)`。档位决定**长边**（fast 1024 / balanced 1344 / quality 2048，缺省 quality）；实际尺寸 = **画布 aspectRatio × 该档长边**（snap32），显式 `width/height` 可覆盖，**只传一边时另一边按画布比例推导**。**抽卡迭代用 fast/balanced，定稿才用 quality**（quality 单张成本显著更高）。
-- **i2i（`image.image2image`）**：`comfy_render(capability='image.image2image', tier=档位, ...)`。档位决定**参考图重采样预算**（fast 768 / balanced 1056 / quality 2048，可出 2K 改绘）；**输出尺寸跟随参考图**，不传 width/height（传了会收到「该参数未生效」的警告）。
+- **t2i（`image.text2image`）**：`comfy_generate_image(..., tier=档位)`。档位决定**长边**（数值取 `comfy_list_workflows` 该档的「长边」，**随家族不同**：内置 FLUX·Qwen 家族为 fast 1024 / balanced 1344 / quality 2048；API 家族按各自供应商尺寸下限声明，如 apiyi 因最小像素预算把 fast 提到 1152），缺省 quality；实际尺寸 = **画布 aspectRatio × 该档长边**（snap32），显式 `width/height` 可覆盖，**只传一边时另一边按画布比例推导**。**抽卡迭代用 fast/balanced，定稿才用 quality**（quality 单张成本显著更高）。
+- **i2i（`image.image2image`）**：`comfy_render(capability='image.image2image', tier=档位, ...)`。档位决定**参考图重采样预算**（由实现自己声明：FLUX 家族按 0.5 / 1 / 2 MP，Qwen 家族按 768² / 1056² / 2048²，以 `comfy_list_workflows` 的「参考图预算」为准）；**输出尺寸跟随参考图**，不传 width/height（传了会收到「该参数未生效」的警告）。
 - 请求该能力没有的档会**显式报错并列出可用档位**（与视频一致，不静默换档）。**实现由配置决定**，技能不指定工作流 id。
 
 ## 流程
@@ -69,7 +69,7 @@ Keep the flying pig exactly as it is, only change the sky from daytime blue to a
    - i2i：**尺寸跟随参考图**（按档位预算等比缩放），不传 width/height。
 4. **调用生成**（按类型二选一）：
    - t2i：`comfy_generate_image(prompt, tier=档位, width=…, height=…, count=张数, title='手动 t2i · 比例', group='手动生成')`。
-   - i2i：`comfy_render(capability='image.image2image', tier=档位, prompt=改动描述, ref_nodes=[参考节点 id], count=张数, title='手动 i2i · 档位 · 参考改绘', group='手动生成')`。档位取消息 `tier` 字段（缺省 quality）；调试/挑构图用 `fast`（768 预算、20 步），定稿用 `quality`（2048 预算）。
+   - i2i：`comfy_render(capability='image.image2image', tier=档位, prompt=改动描述, ref_nodes=[参考节点 id], count=张数, title='手动 i2i · 档位 · 参考改绘', group='手动生成')`。档位取消息 `tier` 字段（缺省 quality）；调试/挑构图用 `fast`，定稿用 `quality`（预算与步数以 `comfy_list_workflows` 该档声明为准）。
 5. **回报结果**：工具已把产物写回画布；回复里给出图片节点标题、媒体相对路径与「画布」tab 入口，一句话说明用了哪个能力与档位。工具返回若带 `warnings`（如某参数未生效、交付尺寸与推导值不同）**必须如实说明**，不要复述一个没生效的档位或尺寸。
 6. **失败不盲重试**：失败先简化改动描述 / 换档位（fast↔quality）/ 换参考图再重试；同一请求不要原样重复提交。
 
@@ -79,7 +79,7 @@ Keep the flying pig exactly as it is, only change the sky from daytime blue to a
 - i2i：英文描述通常更稳，格式「Keep/保留 X exactly as it is, only 改动 Y…」。明确「保留什么、改什么、别加什么（no extra characters / no text）」，避免模型添加新角色或文字。
 - 多张（count>1）用于挑图：prompt 不变，种子由工作流内部随机。
 - 画布/资产库已有角色卡、场景卡想照着出图时：选 i2i 路径，参考图用资产 id 或画布节点 id，**单张整图传入**——三视图卡就喂那张三视图卡本身，不要再另拼一张。
-- **手动建角色卡走「先三视图、再裁正面」**：先出三视图横排（16:9，`card_variant=three`），再 `image_crop(image_node=<三视图节点>, panel=0, panels=3, card_variant=single, paired_node_id=<三视图节点>)` 裁正面格当单视图——**裁切不重绘，两版同源像素、身份按构造一致**。尺寸：三视图 `fast` 1024×576 / `balanced` 1344×768 / `quality` 2048×1152；单视图 = 正面格 341×576 / 448×768 / 682×1152。后续视频引用版本由 STEP 0 用户选择（`fast` 只能单视图；后者可选单视图或三视图，见 `story-short-generator` 的参考图契约）。别再按旧 2:3 尺寸单独生成单视图。
+- **手动建角色卡走「先三视图、再裁正面」**：先出三视图横排（16:9，`card_variant=three`），再 `image_crop(image_node=<三视图节点>, panel=0, panels=3, card_variant=single, paired_node_id=<三视图节点>)` 裁正面格当单视图——**裁切不重绘，两版同源像素、身份按构造一致**。尺寸：三视图 = **该档长边 × 16:9**（长边取 `comfy_list_workflows`：内置 FLUX·Qwen 家族为 1024×576 / 1344×768 / 2048×1152，API 家族按各自声明），单视图 = **三视图的正面格**（≈0.59 宽高比，如 341×576 / 448×768 / 682×1152）。后续视频引用版本由 STEP 0 用户选择（`fast` 只能单视图；后者可选单视图或三视图，见 `story-short-generator` 的参考图契约）。别再按旧 2:3 尺寸单独生成单视图。
 - **系统化增强 prompt**：要把一句需求写成官方风格的八步长描述（或把含糊改图需求写成属性解耦指令）时，加载 `qwen-image-prompt-writing` skill；它带机械规则检查器 `scripts/check_prompt.mjs`（比例泄漏 / 质量词 / 指令语气 / 篇幅 / 卡类误带文字）。
 
 ## 参考图硬规则（i2i 同样遵守）

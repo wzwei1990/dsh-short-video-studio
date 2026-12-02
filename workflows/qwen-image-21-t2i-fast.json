@@ -177,16 +177,16 @@
   "modes": {
     "fast": {
       "steps": 20,
-      "longSide": 1024
+      "longSide": 1152
     }
   },
   "resolution": {
     "policy": "aspect-ratio",
     "snap": 32,
-    "longSide": 1024,
+    "longSide": 1152,
     "default": [
-      1024,
-      576
+      1152,
+      640
     ]
   },
   "constraints": {

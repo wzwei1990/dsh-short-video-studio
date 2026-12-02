@@ -5,6 +5,14 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### v1.20.4 — 图片三档长边统一为 1152 / 1344 / 2048；文档不再写死数字
+
+> **背景**：图片档位长边由**各家族清单自己声明**。实测对照发现两组不一致：内置 FLUX·Qwen 是 1024 / 1344 / 2048（三档递进），而本机导入的 API 家族原先写 1824 / 2048 / 2048（后两档尺寸相同，且 fast 偏大）。
+
+- **内置 FLUX·Qwen 的 fast 档长边 1024 → 1152**：1152 同时是 16 的倍数（OpenAI 系尺寸规则要求）与 32 的倍数（本地 flux/qwen snap），切换家族时尺寸不再跳档；balanced / quality 保持 1344 / 2048。
+- **`skills/image-generate` 去掉具体数字**：档位长边改为「以 `comfy_list_workflows` 的『长边』列为准」，只保留口径说明（内置家族三档递进；API 家族按各自供应商尺寸下限声明，例如 OpenAI 系最小像素预算 655,360 ⇒ fast 不能小到 1024×576）。
+- 口径依据（apiyi 文档）：官转 2.6 的 `size` 需同时满足最大边 ≤3840、两边为 16 的倍数、比例 ≤3:1、总像素 655,360–8,294,400；`quality` 实际有六档（auto/low/medium/high/xhigh/max）。
+
 ### v1.20.3 — 文生图补回档位选择（原来只能用默认档）
 
 > **修复**：图片条沿用旧版布局「t2i 只给比例、i2i 只给档位」。图片能力并入 tier 体系后，`image.text2image` 同样有 fast/balanced/quality（长边 1024/1344/2048），但文生图既没有档位下拉、命令行也不拼 `tier=` ⇒ 永远按服务端默认档（quality）出图。
