@@ -610,10 +610,10 @@ table.node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .garment-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
 .garment-label{flex:0 0 42px;font-size:12px;opacity:.65;padding-top:6px;text-align:right}
 .garment-chips{display:flex;flex-wrap:wrap;gap:6px}
-.garment-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:inherit;font-size:12px;line-height:1.6;cursor:pointer;transition:background .12s,border-color .12s,color .12s,box-shadow .12s}
-.garment-chip:hover:not(:disabled){border-color:var(--accent)}
-.garment-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600;box-shadow:0 1px 6px color-mix(in srgb, var(--accent) 35%, transparent)}
-.garment-chip.off{opacity:.45;cursor:not-allowed}
+.garment-chip{padding:4px 10px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12.5px;line-height:1.6;cursor:pointer;transition:color .12s,border-color .12s,background .12s}
+.garment-chip:hover:not(:disabled){color:var(--accent);border-color:color-mix(in srgb, var(--accent) 55%, var(--border))}
+.garment-chip.on{background:color-mix(in srgb, var(--accent) 8%, transparent);border-color:var(--accent);color:var(--accent);font-weight:600;box-shadow:none}
+.garment-chip.off{opacity:.4;cursor:not-allowed}
 .garment-search{flex:1 1 auto;min-width:200px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:inherit;font-size:13px}
 .garment-search:focus{outline:none;border-color:var(--accent)}
 .garment-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:2px}
@@ -625,3 +625,26 @@ table.node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 .garment-cell.busy{opacity:.55;cursor:progress}
 .garment-cell.done{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
 .garment-cell.done::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--ok);font-weight:700;text-shadow:0 0 4px rgba(0,0,0,.35)}
+
+/* 服装库：加入/移除状态提示 */
+.garment-status{margin:0 0 8px;padding:6px 10px;border-radius:8px;font-size:12px;line-height:1.5;
+  background:color-mix(in srgb, var(--accent) 10%, transparent);color:var(--accent);border:1px solid color-mix(in srgb, var(--accent) 35%, transparent)}
+
+/* 作用域区（资产 / 系列 / E01 / EP / 其他） */
+.scope{margin:0 0 18px}
+.scope-title{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:none;opacity:.75;
+  margin:6px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--border)}
+.scope .group{margin:0 0 12px}
+.scope .group-title{font-size:12px;font-weight:600;opacity:.78;margin:8px 0 6px}
+
+/* 项目总览（只读卡片列表） */
+.project-list{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto}
+.project-card{display:block;text-align:left;width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:inherit;cursor:pointer;transition:border-color .12s,transform .12s}
+.project-card:hover{border-color:var(--accent);transform:translateY(-1px)}
+.project-card.on{border-color:var(--accent);background:color-mix(in srgb, var(--accent) 8%, transparent)}
+.project-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.project-top strong{font-size:13.5px;font-weight:600}
+.project-badge{font-size:11px;padding:1px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted)}
+.project-card.on .project-badge{border-color:var(--accent);color:var(--accent)}
+.project-meta{font-size:12px;opacity:.8;margin-top:4px}
+.project-sub{font-size:11px;opacity:.55;margin-top:2px}

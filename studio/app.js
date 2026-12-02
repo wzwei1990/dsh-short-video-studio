@@ -37,6 +37,19 @@ import { markdownToHtml } from './markdown.js'
 
   // 当前项目里出现过的分组（settings.groupOrder + 节点实际分组），供分组输入框的候选列表用
   let knownGroups = []
+  // 标准组名（域/组，如 资产/角色卡）：从服务端字典来，仅用于输入补全，不改任何已有数据
+  let groupDict = null
+  async function loadGroupDict() {
+    if (groupDict) return groupDict
+    try {
+      const d = await api('/groups')
+      if (d && d.ok) {
+        groupDict = d
+        renderGroupDatalist()
+      }
+    } catch { /* 字典拿不到就只用已有分组，不阻断 */ }
+    return groupDict
+  }
 
   const el = {
     canvas: document.getElementById('canvas'),
@@ -50,6 +63,8 @@ import { markdownToHtml } from './markdown.js'
     addUpload: document.getElementById('add-upload'),
     addAssets: document.getElementById('add-assets'),
     garmentLib: document.getElementById('garment-lib'),
+    projects: document.getElementById('projects'),
+    renameProject: document.getElementById('rename-project'),
     groupFilter: document.getElementById('group-filter'),
     sortBy: document.getElementById('sort-by'),
   }
@@ -151,29 +166,55 @@ import { markdownToHtml } from './markdown.js'
   }
 
   // 分组名由流程 skill 自由定义，画布不做任何领域词汇映射，原样展示
+  /** 组名的第一段 = 作用域（资产 / 系列 / E01 / EP / 其他）；无前缀归「其他」。 */
+  function scopeOf(group) {
+    const g = String(group == null ? '' : group)
+    const i = g.indexOf('/')
+    return i > 0 ? g.slice(0, i) : '其他'
+  }
+  /** 组名的第二段（去掉作用域前缀）。 */
+  function groupLeaf(group) {
+    const g = String(group == null ? '' : group)
+    const i = g.indexOf('/')
+    return i > 0 ? g.slice(i + 1) : g
+  }
+
   function groupTitle(group) {
     return group === DEFAULT_GROUP ? '未分组' : group
   }
 
   /** 分组输入框的候选列表（本项目已出现的分组），全页共享一个 datalist。 */
   /** 分组筛选下拉：'全部' + 每个已出现分组（保持 groupOrder 顺序）。 */
-  function renderGroupFilter() {
+  function renderGroupFilter(list) {
     const sel = el.groupFilter
     if (!sel) return
+    const groups = Array.isArray(list) ? list : knownGroups
     const cur = groupFilter
     sel.innerHTML = ''
     const all = document.createElement('option')
     all.value = ''
     all.textContent = '全部分组'
     sel.appendChild(all)
-    for (const g of knownGroups) {
-      const opt = document.createElement('option')
-      opt.value = g
-      opt.textContent = groupTitle(g)
-      sel.appendChild(opt)
+    // 按作用域分组展示（原生 optgroup）：资产 / 系列 / E01 / EP / 其他
+    const byScope = new Map()
+    for (const g of groups) {
+      const sc = scopeOf(g)
+      if (!byScope.has(sc)) byScope.set(sc, [])
+      byScope.get(sc).push(g)
     }
-    // 记忆的分组不在了 → 回退到「全部」
-    sel.value = knownGroups.includes(cur) ? cur : ''
+    for (const [sc, list] of byScope) {
+      const og = document.createElement('optgroup')
+      og.label = sc
+      for (const g of list) {
+        const opt = document.createElement('option')
+        opt.value = g
+        opt.textContent = groupLeaf(g) + (sc === '其他' ? '' : '')
+        og.appendChild(opt)
+      }
+      sel.appendChild(og)
+    }
+    // 记忆的分组已经不在了（改名 / 删空）→ 回退到「全部」
+    sel.value = groups.includes(cur) ? cur : ''
     if (sel.value !== groupFilter) { groupFilter = sel.value; saveView() }
   }
 
@@ -185,11 +226,20 @@ import { markdownToHtml } from './markdown.js'
       document.body.appendChild(dl)
     }
     dl.innerHTML = ''
-    for (const g of knownGroups) {
+    const seen = new Set()
+    const push = (value, label) => {
+      if (!value || seen.has(value)) return
+      seen.add(value)
       const opt = document.createElement('option')
-      opt.value = g
+      opt.value = value
+      if (label) opt.label = label
       dl.appendChild(opt)
     }
+    // 本项目已有的分组优先（保持出现顺序）
+    for (const g of knownGroups) push(g)
+    // 再补标准组名（域/组），让新组按规范命名
+    const std = (groupDict && groupDict.standard) || []
+    for (const g of std) push(g, '标准分组')
   }
 
   // ---- 节点分区（主线优先预览）----
@@ -621,6 +671,68 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 手动添加资产 ②：从跨会话资产库带缩略图取用 / 删除。 */
+  // ---- 项目总览（只读）------------------------------------------------------
+  // 项目 = 一个 DSH 会话 = 一份画布。新建/删除会话属于宿主，插件不代做，
+  // 这里只列出本工作区所有画布并给出摘要，点卡片只提示到会话列表切换。
+  async function openProjects() {
+    const dlg = openDialog('项目总览 · 本工作区的画布（只读）')
+    const body = dlg.body
+    const foot = dlg.foot
+    let list = []
+    try {
+      const d = await api('/projects')
+      list = (d && d.projects) || []
+    } catch (e) {
+      body.innerHTML = '<p class="lib-empty-hint">读取项目失败：' + escapeHtml(e.message || String(e)) + '</p>'
+      foot.appendChild(dialogBtn('关闭', () => dlg.close()))
+      return
+    }
+    if (!list.length) {
+      body.innerHTML = '<p class="lib-empty-hint">还没有任何画布项目。新建一个会话后打开「画布」即可开始。</p>'
+      foot.appendChild(dialogBtn('关闭', () => dlg.close()))
+      return
+    }
+    const wrap = document.createElement('div')
+    wrap.className = 'project-list'
+    for (const p of list) {
+      const cur = p.sessionId === sessionId
+      const card = document.createElement('button')
+      card.type = 'button'
+      card.className = 'project-card' + (cur ? ' on' : '')
+      card.title = cur ? '当前项目' : '在左侧会话列表选择该会话即可打开'
+      const top = document.createElement('div')
+      top.className = 'project-top'
+      const name = document.createElement('strong')
+      name.textContent = p.title || (p.latestTitle ? p.latestTitle : ('未命名 · ' + p.sessionId.slice(0, 8)))
+      const badge = document.createElement('span')
+      badge.className = 'project-badge'
+      badge.textContent = (p.flow || 'free') + (cur ? ' · 当前' : '')
+      top.appendChild(name)
+      top.appendChild(badge)
+      const meta = document.createElement('div')
+      meta.className = 'project-meta'
+      const scopeTxt = Object.entries(p.scopes || {}).map(([k, v]) => k + ' ' + v).join(' · ') || '空画布'
+      meta.textContent = p.nodes + ' 节点 · ' + scopeTxt
+      const sub = document.createElement('div')
+      sub.className = 'project-sub'
+      sub.textContent = '会话 ' + p.sessionId.slice(0, 8) + (p.title && p.latestTitle ? ' · 最新 ' + p.latestTitle : '') + ' · ' + new Date(p.updatedAt || Date.now()).toLocaleString()
+      card.appendChild(top)
+      card.appendChild(meta)
+      card.appendChild(sub)
+      card.onclick = () => {
+        if (cur) { dlg.close(); return }
+        alertBox('这是只读总览，不会自动切换项目。\n请在左侧会话列表选择会话「' + p.sessionId.slice(0, 8) + '」后打开画布。\n\n（新建/删除项目同样在会话列表里操作）')
+      }
+      wrap.appendChild(card)
+    }
+    body.appendChild(wrap)
+    const hint = document.createElement('p')
+    hint.className = 'lib-empty-hint'
+    hint.textContent = '新建 / 删除项目 = 新建 / 删除 DSH 会话（属于宿主，插件不代做）；这里只做只读总览与定位提示。'
+    foot.appendChild(hint)
+    foot.appendChild(dialogBtn('关闭', () => dlg.close()))
+  }
+
   // ---- 服装素材库（内置索引 + 按需下载；来源 paipiange/nvzhuang，MIT）----------
   const GARMENT_KINDS = [['real', '写实服装'], ['anime', '动漫服装']]
   const GARMENT_RAW = 'https://raw.githubusercontent.com/paipiange/nvzhuang/main'
@@ -631,7 +743,23 @@ import { markdownToHtml } from './markdown.js'
     const body = dlg.body
     const foot = dlg.foot
     const view = { gender: 'female', kind: 'real', category: '', query: '' }
+    // 本次面板里已加入画布的：key=`kind:id` → { nodeId, title }；再点一次 = 从画布移除
+    const added = new Map()
     let index = null
+    let statusText = ''
+    let statusEl = null
+
+    function setStatus(msg) {
+      statusText = msg || ''
+      if (!statusEl) {
+        statusEl = document.createElement('p')
+        statusEl.className = 'garment-status'
+      }
+      statusEl.textContent = statusText
+      statusEl.style.display = statusText ? '' : 'none'
+      if (body.firstChild && body.firstChild !== statusEl) body.insertBefore(statusEl, body.firstChild)
+      else if (!statusText) { /* 空状态不占位 */ }
+    }
 
     // 前缀 → 分类（索引里 categories 提供 key/name/prefix；索引未给 prefix 时按 id 前三位兜底）
     const PREFIX_CAT = { SPR: 'spring', SUM: 'summer', AUT: 'autumn', WIN: 'winter', PTY: 'party', SWM: 'swimwear', LNG: 'lingerie', SXY: 'sexy' }
@@ -689,6 +817,11 @@ import { markdownToHtml } from './markdown.js'
     function paint() {
       body.innerHTML = ''
       foot.innerHTML = ''
+      statusEl = document.createElement('p')
+      statusEl.className = 'garment-status'
+      statusEl.textContent = statusText
+      statusEl.style.display = statusText ? '' : 'none'
+      body.appendChild(statusEl)
 
       // 1) 性别：女装（有素材）/ 男装（预留，禁用并标注暂无）
       const genders = (index && index.genders) || [{ key: 'female', name: '女装' }, { key: 'male', name: '男装' }]
@@ -760,8 +893,13 @@ import { markdownToHtml } from './markdown.js'
           cell.type = 'button'
           cell.className = 'garment-cell'
           cell.dataset.garmentId = id
+          const rec = added.get(view.kind + ':' + id)
+          if (rec) {
+            cell.classList.add('done')
+            cell.title = id + ' 已加入画布（点一下移除）'
+          }
           const m = metaOf(id)
-          cell.title = (m.title ? m.title + '\n' : '') + id + (view.category ? '' : '\n' + catName(catOf(id)))
+          if (!rec) cell.title = (m.title ? m.title + '\n' : '') + id + (view.category ? '' : '\n' + catName(catOf(id))) + '\n点一下加入画布'
           const img = document.createElement('img')
           img.loading = 'lazy'
           img.alt = id
@@ -773,7 +911,7 @@ import { markdownToHtml } from './markdown.js'
           cell.appendChild(img)
           cell.appendChild(cap)
           cell.appendChild(sub)
-          cell.addEventListener('click', () => addGarment(view.kind, id, cell))
+          cell.addEventListener('click', () => toggleGarment(view.kind, id, cell))
           g.appendChild(cell)
         }
         if (ids.length > 300) {
@@ -785,15 +923,48 @@ import { markdownToHtml } from './markdown.js'
       }
     }
 
-    async function addGarment(k, id, cell) {
+    /** 点一下加入画布；已加入的再点一下 = 从画布移除（可撤销）。 */
+    async function toggleGarment(k, id, cell) {
+      const key = k + ':' + id
+      const rec = added.get(key)
+      if (rec) {
+        if (!(await confirmBox('从画布移除「' + (rec.title || id) + '」？'))) return
+        cell.disabled = true
+        cell.classList.add('busy')
+        try {
+          await api('/canvas/node?id=' + encodeURIComponent(rec.nodeId), { method: 'DELETE' })
+          added.delete(key)
+          cell.classList.remove('done', 'busy')
+          cell.disabled = false
+          cell.title = id + '\n点一下加入画布'
+          setStatus('已移除 ' + id + '（画布上对应节点已删除）')
+          await load()
+        } catch (e) {
+          cell.disabled = false
+          cell.classList.remove('busy')
+          alertBox('移除失败：' + (e.message || String(e)))
+        }
+        return
+      }
+
       cell.disabled = true
       cell.classList.add('busy')
       try {
-        await api('/garment/to-canvas', { method: 'POST', body: JSON.stringify({ id, kind: k, gender: view.gender, title: (metaOf(id).title || '服装 ' + id) }) })
+        const r = await api('/garment/to-canvas', { method: 'POST', body: JSON.stringify({ id, kind: k, gender: view.gender, title: (metaOf(id).title || '服装 ' + id) }) })
+        added.set(key, { nodeId: r.nodeId, title: r.title || id })
         cell.classList.remove('busy')
         cell.classList.add('done')
-        cell.title = id + ' 已加入画布'
+        cell.disabled = false
+        cell.title = id + ' 已加入画布（点一下移除）'
+        setStatus('已加入「' + (r.title || id) + '」→ 画布「服装素材」组（共 ' + added.size + ' 件，点已加入的图可移除）')
+        // 画布当前按别的分组筛选时，加入的卡是看不见的 → 自动切到「服装素材」并定位第一件
+        if (groupFilter && groupFilter !== (r.group || '服装素材')) {
+          groupFilter = r.group || '服装素材'
+          saveView()
+          if (el.groupFilter) el.groupFilter.value = groupFilter
+        }
         await load()
+        locateNode(r.nodeId, { smooth: false })
       } catch (e) {
         cell.disabled = false
         cell.classList.remove('busy')
@@ -812,7 +983,8 @@ import { markdownToHtml } from './markdown.js'
     paint()
   }
 
-  async function openAssetLibrary() {    const dlg = openDialog('跨会话资产库 · 点卡片加入画布')
+  async function openAssetLibrary() {
+    const dlg = openDialog('跨会话资产库 · 点卡片加入画布')
     const body = dlg.body
     const foot = dlg.foot
 
@@ -1497,7 +1669,8 @@ import { markdownToHtml } from './markdown.js'
       else main.push(n)
     }
 
-    el.meta.textContent = '画幅 ' + (project.settings?.aspectRatio || '16:9')
+    const projectTitle = (project.settings && project.settings.title) ? String(project.settings.title) : ('会话 ' + String(sessionId || '').slice(0, 8))
+    el.meta.textContent = projectTitle + ' ｜ 画幅 ' + (project.settings?.aspectRatio || '16:9')
       + (project.settings?.duration ? ' · 时长 ' + project.settings.duration : '')
       + ' · 音频 ' + (project.settings?.audioMode || 'silent')
       + ' · 档位 ' + (project.settings?.mode || 'quality')
@@ -1546,8 +1719,10 @@ import { markdownToHtml } from './markdown.js'
       groups.get(g).push(n)
     }
     knownGroups = [...groups.keys()]
+    // 筛选下拉只列「当前真有节点」的分组：某组最后一张卡被删掉后，分组自然从筛选里消失
+    const groupsWithNodes = [...groups.entries()].filter(([, ns]) => ns.length > 0).map(([g]) => g)
     renderGroupDatalist()
-    renderGroupFilter()
+    renderGroupFilter(groupsWithNodes)
 
     // 分组筛选：选中某个分组时只渲染它（抽帧/作废收纳区不受影响，仍在页尾）
     const visibleGroups = groupFilter ? [...groups.entries()].filter(([g]) => g === groupFilter) : [...groups.entries()]
@@ -1566,16 +1741,33 @@ import { markdownToHtml } from './markdown.js'
       return out
     }
 
+    // 作用域 → 组 两级渲染：同一作用域（资产 / 系列 / E01 / EP / 其他）先聚成一个折叠区
+    const scopeBuckets = new Map()
     for (const [group, groupNodes] of visibleGroups) {
-      if (groupNodes.length === 0) continue
-      const section = document.createElement('section')
-      section.className = 'group'
-      const h = document.createElement('h2')
-      h.className = 'group-title'
-      h.textContent = groupTitle(group) + ' · ' + groupNodes.length
-      section.appendChild(h)
-      for (const n of sortWithin(groupNodes)) section.appendChild(nodeCard(n))
-      el.canvas.appendChild(section)
+      if (!groupNodes.length) continue
+      const sc = scopeOf(group)
+      if (!scopeBuckets.has(sc)) scopeBuckets.set(sc, [])
+      scopeBuckets.get(sc).push([group, groupNodes])
+    }
+    for (const [sc, entries] of scopeBuckets) {
+      const scopeSection = document.createElement('section')
+      scopeSection.className = 'scope'
+      const sh = document.createElement('h2')
+      sh.className = 'scope-title'
+      const total = entries.reduce((n, [, list]) => n + list.length, 0)
+      sh.textContent = sc + ' · ' + total
+      scopeSection.appendChild(sh)
+      for (const [group, groupNodes] of entries) {
+        const section = document.createElement('section')
+        section.className = 'group'
+        const h = document.createElement('h3')
+        h.className = 'group-title'
+        h.textContent = groupTitle(groupLeaf(group)) + ' · ' + groupNodes.length
+        section.appendChild(h)
+        for (const n of sortWithin(groupNodes)) section.appendChild(nodeCard(n))
+        scopeSection.appendChild(section)
+      }
+      el.canvas.appendChild(scopeSection)
     }
 
     // 页尾收纳区：作废/否定（可还原）与抽帧/检查帧（中间产物），默认折叠，不打断主线预览
@@ -1648,9 +1840,15 @@ import { markdownToHtml } from './markdown.js'
 
   /** 平滑滚动到指定节点并在卡片上闪一下。 */
   // 定位会因图片懒加载而偏移（图未加载时卡片更矮，算出的滚动目标偏上）：
-  // 先粗定位，再在布局稳定后多次校正；用户自己滚走就停止校正。
+  // 先粗定位，再在布局稳定后多次校正；每次定位先取消上一轮定时器，避免互相打架。
   let pendingLocateId = null
   let lastProgrammaticScrollAt = 0
+  let locateTimers = []
+
+  function cancelLocate() {
+    for (const t of locateTimers) clearTimeout(t)
+    locateTimers = []
+  }
 
   function alignNode(nodeId, smooth) {
     const card = el.canvas.querySelector('.node[data-node-id="' + nodeId + '"]')
@@ -1664,19 +1862,40 @@ import { markdownToHtml } from './markdown.js'
     return true
   }
 
-  function locateNode(nodeId, opts = {}) {
-    if (!alignNode(nodeId, opts.smooth !== false)) return
+  function flashNode(nodeId) {
     const card = el.canvas.querySelector('.node[data-node-id="' + nodeId + '"]')
-    if (card) {
-      card.classList.remove('flash')
-      void card.offsetWidth // 重启动画
-      card.classList.add('flash')
+    if (!card) return
+    card.classList.remove('flash')
+    void card.offsetWidth
+    card.classList.add('flash')
+  }
+
+  function locateNode(nodeId, opts = {}) {
+    if (!nodeId) return false
+    cancelLocate()
+    if (alignNode(nodeId, opts.smooth !== false)) {
+      flashNode(nodeId)
+    } else if (groupFilter) {
+      // 目标卡片被「分组筛选」过滤掉了（不在 DOM 里）→ 先清筛选重渲染，再定位一次
+      groupFilter = ''
+      saveView()
+      if (el.groupFilter) el.groupFilter.value = ''
+      if (currentProject) render(currentProject)
+      if (!alignNode(nodeId, false)) return false
+      flashNode(nodeId)
+    } else {
+      return false
     }
     pendingLocateId = nodeId
-    // 图片陆续加载完成会改变高度 → 多档延时校正（用户未手动滚走时）
-    for (const ms of [150, 400, 900, 1600]) {
-      setTimeout(() => { if (pendingLocateId === nodeId) alignNode(nodeId, false) }, ms)
+    // 图片陆续加载完成会改变高度 → 多档延时校正（再次定位会先取消这些定时器）
+    for (const ms of [120, 350, 800, 1500]) {
+      locateTimers.push(setTimeout(() => {
+        if (pendingLocateId !== nodeId) return
+        if (!document.querySelector('.node[data-node-id="' + nodeId + '"]')) { pendingLocateId = null; return }
+        alignNode(nodeId, false)
+      }, ms))
     }
+    return true
   }
 
   /** 定位到最新主线节点（手动：空白点击 / 📍 按钮 / 跟随模式共用）。 */
@@ -1824,6 +2043,18 @@ import { markdownToHtml } from './markdown.js'
   }
   if (el.addAssets) el.addAssets.addEventListener('click', () => openAssetLibrary())
   if (el.garmentLib) el.garmentLib.addEventListener('click', () => openGarmentLibrary())
+  if (el.projects) el.projects.addEventListener('click', () => openProjects())
+  if (el.renameProject) el.renameProject.addEventListener('click', async () => {
+    const cur = (currentProject && currentProject.settings && currentProject.settings.title) || ''
+    const v = window.prompt('画布项目名（只影响插件内顶栏与项目总览；DSH 会话名请在左侧会话列表改）', cur)
+    if (v === null) return
+    try {
+      await api('/projects/title', { method: 'POST', body: JSON.stringify({ title: String(v).trim() }) })
+      await load()
+    } catch (e) {
+      alertBox('改名失败：' + (e.message || String(e)))
+    }
+  })
 
   // 点击画布空白处 → 定位到最新主线节点（点卡片/按钮等交互元素不触发）
   el.canvas.addEventListener('click', (e) => {
@@ -1846,9 +2077,16 @@ import { markdownToHtml } from './markdown.js'
     requestAnimationFrame(() => { if (pendingLocateId) alignNode(pendingLocateId, false) })
   }, true)
   el.canvas.addEventListener('scroll', () => {
-    if (pendingLocateId && Date.now() - lastProgrammaticScrollAt > 500) pendingLocateId = null
+    // 用户自己滚走（非程序滚动）→ 取消待校正，避免被拽回
+    if (pendingLocateId && Date.now() - lastProgrammaticScrollAt > 500) {
+      pendingLocateId = null
+      cancelLocate()
+    }
   }, { passive: true })
   window.addEventListener('resize', syncJump)
+
+  // 预取标准组名字典（用于分组输入补全）；失败不影响画布
+  if (sessionId) loadGroupDict()
 
   if (!sessionId) {
     el.canvas.innerHTML = '<div class="empty"><h2>缺少会话</h2><p>请从工作区打开本会话后重试。</p></div>'
