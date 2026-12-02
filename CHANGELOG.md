@@ -5,6 +5,16 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.9 — 服装库：性别/分类筛选 + 选中态视觉 + 元数据
+
+> 素材源 `paipiange/nvzhuang` 是**女装图集**（README 明确 2727 套，分类全是女性向），原索引只有 id、没有分类，面板也只有「写实/动漫」两个按钮且**选中态没有视觉反馈**。
+
+- **分类由 id 前缀推导**（SPR/SUM/AUT/WIN/PTY/SWM/LNG/SXY → 春/夏/秋/冬/宴会礼服/泳装/居家内着/轻熟风），全部 2727 套都有类别，不再依赖后端 DB。
+- **性别分组**：`female`（当前全部素材）/ `male`（预留，暂无素材源，面板里禁用并标注）。索引结构改为 `genders + categories + female{male}{real,anime} + meta`，兼容旧版顶层 `real/anime`。
+- **合并 catalog-lite 元数据**（71 条命中：标题 + 关键词），搜索支持编号 / 标题 / 关键词。
+- **面板 UI 重做**：`性别 / 图库 / 分类 / 搜索` 四行筛选；chip 选中态改为 accent 底 + 白字 + 加粗 + 发光，hover 描边、禁用 45% 透明；卡片 hover 上浮、加入成功绿框 + ✓。
+- 服务端 `/garment/to-canvas` 增加 `gender` 校验（未知性别 / 空分组 / id 不在该组均显式报错），节点标题优先取元数据标题。
+
 ### 1.19.0-fork.8 — 修排序记忆迁移默认成正序
 
 > **修复**：从 fork.6 的记忆（只有 `sortBy`、没有方向字段）迁移时，缺方向被当成 `asc`，导致老的「按创建时间」变成**正序**，覆盖了新的默认值。现改为「没方向一律按 新→旧」。

@@ -607,19 +607,21 @@ table.node-table { width: 100%; border-collapse: collapse; font-size: 12px; }
 }
 
 /* ---- 服装素材库面板 ---- */
-.garment-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
-.garment-search{flex:1 1 200px;min-width:160px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:inherit;font-size:13px}
-.garment-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;max-height:60vh;overflow:auto}
-.garment-cell{position:relative;display:flex;flex-direction:column;gap:4px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--panel);cursor:pointer;overflow:hidden}
+.garment-row{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.garment-label{flex:0 0 42px;font-size:12px;opacity:.65;padding-top:6px;text-align:right}
+.garment-chips{display:flex;flex-wrap:wrap;gap:6px}
+.garment-chip{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--panel);color:inherit;font-size:12px;line-height:1.6;cursor:pointer;transition:background .12s,border-color .12s,color .12s,box-shadow .12s}
+.garment-chip:hover:not(:disabled){border-color:var(--accent)}
+.garment-chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600;box-shadow:0 1px 6px color-mix(in srgb, var(--accent) 35%, transparent)}
+.garment-chip.off{opacity:.45;cursor:not-allowed}
+.garment-search{flex:1 1 auto;min-width:200px;padding:6px 10px;border-radius:8px;border:1px solid var(--border);background:var(--bg);color:inherit;font-size:13px}
+.garment-search:focus{outline:none;border-color:var(--accent)}
+.garment-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:52vh;overflow:auto;padding:2px}
+.garment-cell{position:relative;display:flex;flex-direction:column;gap:2px;padding:0;border:1px solid var(--border);border-radius:10px;background:var(--panel);cursor:pointer;overflow:hidden;transition:border-color .12s,transform .12s}
 .garment-cell img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--media-bg)}
-.garment-cell span{font-size:11px;opacity:.7;padding:2px 4px 6px;text-align:center}
-.garment-cell:hover{border-color:var(--accent)}
+.garment-cell span{font-size:11px;padding:3px 5px 0;text-align:center;line-height:1.3;max-height:2.6em;overflow:hidden}
+.garment-cell em{font-size:10px;opacity:.55;padding:0 5px 5px;text-align:center;font-style:normal}
+.garment-cell:hover{border-color:var(--accent);transform:translateY(-1px)}
 .garment-cell.busy{opacity:.55;cursor:progress}
-.garment-cell.done{border-color:var(--ok)}
-.garment-cell.done::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--ok);font-weight:700}
-
-/* ---- 卡片拖拽排序 ---- */
-.node[draggable="true"]{cursor:grab}
-.node.dragging{opacity:.5}
-.node.drop-before{box-shadow:0 -3px 0 0 var(--accent)}
-.node.drop-after{box-shadow:0 3px 0 0 var(--accent)}
+.garment-cell.done{border-color:var(--ok);box-shadow:0 0 0 1px var(--ok) inset}
+.garment-cell.done::after{content:'✓';position:absolute;top:6px;right:8px;color:var(--ok);font-weight:700;text-shadow:0 0 4px rgba(0,0,0,.35)}

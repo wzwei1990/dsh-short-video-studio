@@ -630,66 +630,157 @@ import { markdownToHtml } from './markdown.js'
     const dlg = openDialog('服装素材库 · 点图加入画布')
     const body = dlg.body
     const foot = dlg.foot
-    let kind = 'real'
-    let query = ''
+    const view = { gender: 'female', kind: 'real', category: '', query: '' }
     let index = null
+
+    // 前缀 → 分类（索引里 categories 提供 key/name/prefix；索引未给 prefix 时按 id 前三位兜底）
+    const PREFIX_CAT = { SPR: 'spring', SUM: 'summer', AUT: 'autumn', WIN: 'winter', PTY: 'party', SWM: 'swimwear', LNG: 'lingerie', SXY: 'sexy' }
+    const catOf = (id) => {
+      const pre = String(id).split('-')[0].toUpperCase()
+      const hit = (index && index.categories || []).find((c) => (c.prefix || '').toUpperCase() === pre)
+      return (hit && hit.key) || PREFIX_CAT[pre] || ''
+    }
+    const catName = (key) => {
+      const hit = (index && index.categories || []).find((c) => c.key === key)
+      return (hit && hit.name) || key
+    }
+    const listOf = () => ((index && index[view.gender]) || {})[view.kind] || []
+    const metaOf = (id) => ((index && index.meta) || {})[id] || {}
+    const matchQuery = (id) => {
+      if (!view.query) return true
+      const q = view.query.toUpperCase()
+      if (String(id).toUpperCase().includes(q)) return true
+      const m = metaOf(id)
+      const hay = [m.title || '', ...(m.keywords || [])].join(' ').toUpperCase()
+      return hay.includes(q)
+    }
+    const rowsFor = (catKey) => listOf().filter((id) => (catKey ? catOf(id) === catKey : true) && matchQuery(id))
+
+    function chip(label, active, onClick, opts = {}) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'garment-chip' + (active ? ' on' : '')
+      b.textContent = label
+      if (opts.title) b.title = opts.title
+      if (opts.disabled) {
+        b.disabled = true
+        b.classList.add('off')
+        b.textContent = label + '（暂无）'
+      } else {
+        b.addEventListener('click', onClick)
+      }
+      return b
+    }
+
+    function filterRow(label, chips) {
+      const row = document.createElement('div')
+      row.className = 'garment-row'
+      const lb = document.createElement('span')
+      lb.className = 'garment-label'
+      lb.textContent = label
+      row.appendChild(lb)
+      const wrap = document.createElement('div')
+      wrap.className = 'garment-chips'
+      chips.forEach((c) => wrap.appendChild(c))
+      row.appendChild(wrap)
+      return row
+    }
 
     function paint() {
       body.innerHTML = ''
       foot.innerHTML = ''
-      const bar = document.createElement('div')
-      bar.className = 'garment-bar'
-      for (const [k, label] of GARMENT_KINDS) {
-        const n = ((index && index[k]) || []).length
-        const b = dialogBtn(label + ' · ' + n, () => { kind = k; paint() }, k === kind ? 'primary' : '')
-        bar.appendChild(b)
-      }
+
+      // 1) 性别：女装（有素材）/ 男装（预留，禁用并标注暂无）
+      const genders = (index && index.genders) || [{ key: 'female', name: '女装' }, { key: 'male', name: '男装' }]
+      body.appendChild(filterRow('性别', genders.map((g) => {
+        const n = ((index && index[g.key]) || {}).real || []
+        const count = n.length + ((((index && index[g.key]) || {}).anime) || []).length
+        return chip(g.name + (count ? ' ' + count : ''), view.gender === g.key, () => { view.gender = g.key; view.category = ''; paint() }, { disabled: !count, title: g.note || '' })
+      })))
+
+      // 2) 图库：写实 / 动漫
+      body.appendChild(filterRow('图库', [
+        chip('写实 ' + (index && index[view.gender] ? index[view.gender].real.length : 0), view.kind === 'real', () => { view.kind = 'real'; paint() }),
+        chip('动漫 ' + (index && index[view.gender] ? index[view.gender].anime.length : 0), view.kind === 'anime', () => { view.kind = 'anime'; paint() }),
+      ]))
+
+      // 3) 分类：全部 + 8 类（带数量，选中高亮）
+      const cats = (index && index.categories) || []
+      body.appendChild(filterRow('分类', [
+        chip('全部 ' + listOf().length, view.category === '', () => { view.category = ''; paint() }),
+        ...cats.map((c) => {
+          const n = listOf().filter((id) => catOf(id) === c.key).length
+          return chip(c.name + (n ? ' ' + n : ''), view.category === c.key, () => { view.category = c.key; paint() }, { disabled: !n })
+        }),
+      ]))
+
+      // 4) 搜索
+      const srow = document.createElement('div')
+      srow.className = 'garment-row'
+      const slb = document.createElement('span')
+      slb.className = 'garment-label'
+      slb.textContent = '搜索'
+      srow.appendChild(slb)
       const input = document.createElement('input')
       input.type = 'search'
-      input.placeholder = '按编号搜索（如 AUT-0001）'
-      input.value = query
       input.className = 'garment-search'
-      input.addEventListener('input', () => { query = input.value.trim().toUpperCase(); grid() })
-      bar.appendChild(input)
-      body.appendChild(bar)
+      input.placeholder = '编号（AUT-0001）或名称/关键词（denim / 秋装 …）'
+      input.value = view.query
+      let timer = null
+      input.addEventListener('input', () => {
+        view.query = input.value.trim().toUpperCase()
+        clearTimeout(timer)
+        timer = setTimeout(grid, 120)
+      })
+      srow.appendChild(input)
+      body.appendChild(srow)
 
       const g = document.createElement('div')
       g.className = 'garment-grid'
       body.appendChild(g)
+      const hint = document.createElement('p')
+      hint.className = 'lib-empty-hint'
+      hint.textContent = '来源 ' + ((index && index.source) || 'paipiange/nvzhuang') + ' · ' + ((index && index.license) || 'MIT') + ' · 点图加入画布「服装素材」组，可作为图生图的服装参考'
+      foot.appendChild(hint)
       foot.appendChild(dialogBtn('关闭', () => dlg.close()))
       grid()
 
       function grid() {
         g.innerHTML = ''
-        const ids = ((index && index[kind]) || []).filter((id) => !query || String(id).toUpperCase().includes(query))
+        const ids = rowsFor(view.category)
         if (!ids.length) {
-          const p = document.createElement('p')
-          p.className = 'lib-empty-hint'
-          p.textContent = '没有匹配的素材'
-          g.appendChild(p)
+          const e = document.createElement('p')
+          e.className = 'lib-empty-hint'
+          e.textContent = '没有匹配的素材' + (view.query ? '（搜索：' + view.query + '）' : '')
+          g.appendChild(e)
           return
         }
         for (const id of ids.slice(0, 300)) {
           const cell = document.createElement('button')
           cell.type = 'button'
           cell.className = 'garment-cell'
-          cell.title = '加入画布：' + id
+          cell.dataset.garmentId = id
+          const m = metaOf(id)
+          cell.title = (m.title ? m.title + '\n' : '') + id + (view.category ? '' : '\n' + catName(catOf(id)))
           const img = document.createElement('img')
           img.loading = 'lazy'
           img.alt = id
-          img.src = GARMENT_RAW + '/' + GARMENT_DIRS[kind] + '/' + id + '.webp'
+          img.src = 'https://raw.githubusercontent.com/paipiange/nvzhuang/main/' + (view.kind === 'anime' ? 'assets/anime/img' : 'assets/img') + '/' + id + '.webp'
           const cap = document.createElement('span')
-          cap.textContent = id
+          cap.textContent = m.title || id
+          const sub = document.createElement('em')
+          sub.textContent = id + (view.category ? '' : ' · ' + catName(catOf(id)))
           cell.appendChild(img)
           cell.appendChild(cap)
-          cell.addEventListener('click', () => addGarment(kind, id, cell))
+          cell.appendChild(sub)
+          cell.addEventListener('click', () => addGarment(view.kind, id, cell))
           g.appendChild(cell)
         }
         if (ids.length > 300) {
-          const p = document.createElement('p')
-          p.className = 'lib-empty-hint'
-          p.textContent = '只显示前 300 个（用搜索缩小范围）'
-          g.appendChild(p)
+          const p2 = document.createElement('p')
+          p2.className = 'lib-empty-hint'
+          p2.textContent = '只显示前 300 个（用分类或搜索缩小范围）'
+          g.appendChild(p2)
         }
       }
     }
@@ -698,7 +789,7 @@ import { markdownToHtml } from './markdown.js'
       cell.disabled = true
       cell.classList.add('busy')
       try {
-        await api('/garment/to-canvas', { method: 'POST', body: JSON.stringify({ id, kind: k, title: '服装 ' + id }) })
+        await api('/garment/to-canvas', { method: 'POST', body: JSON.stringify({ id, kind: k, gender: view.gender, title: (metaOf(id).title || '服装 ' + id) }) })
         cell.classList.remove('busy')
         cell.classList.add('done')
         cell.title = id + ' 已加入画布'
