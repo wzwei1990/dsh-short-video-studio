@@ -5,6 +5,14 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### v1.20.2 — 图片条档位永远停在「档位读取中…」
+
+> **修复**：图片条取 i2i 档位用的是 `modesOf()`，它只读「未分档」清单的 `unclassified[0].modes`；而图片能力早已并入 tier 体系（`tiered:true`、`tiers:[fast,balanced,quality]`、`unclassified:[]`），于是返回空数组，界面永久显示「档位读取中…」。
+
+- **i2i 档位改读 `tiersOf()`**（真实 tier 列表），下拉恢复为 fast / balanced / quality。
+- **`matrixLongSide()` 图片分支**：t2i 长边改按当前图片档位的实现取（原来同样只读 unclassified，恒为空）。
+- **图片尺寸提示**：改用 `matrixLongSide()` 推导的长边，不再硬编码 1344。
+
 ### v1.20.1 — 修「档位读取中…」永久卡死
 
 > **修复**：客户端 `loadTierMatrix()` 在 `/api/workflows` 请求失败时（例如插件正在重装、路由短暂 404），把失败的 promise 永久缓存，导致图片/视频条的档位下拉**永远**停在「档位读取中…」，只能刷新页面。
