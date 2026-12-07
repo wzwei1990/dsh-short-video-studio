@@ -179,6 +179,27 @@ import { markdownToHtml } from './markdown.js'
     return i > 0 ? g.slice(i + 1) : g
   }
 
+  /**
+   * 排序 / 筛选变化后重建视图：
+   *  - 有快照就直接渲染；渲染抛错要报出来（旧实现静默 return，表现为「点了没反应」）
+   *  - 没有快照（首次加载失败 / 还没加载完）就重新拉一次数据再渲染
+   */
+  function rerenderOrReload() {
+    if (currentProject) {
+      try {
+        render(currentProject)
+        return
+      } catch (e) {
+        console.error('[dsh-svs] 重建视图失败:', e)
+        alertBox('重建画布视图失败：' + (e && e.message ? e.message : String(e)))
+        return
+      }
+    }
+    Promise.resolve(load()).catch((e) => {
+      alertBox('刷新画布失败：' + (e && e.message ? e.message : String(e)))
+    })
+  }
+
   function groupTitle(group) {
     return group === DEFAULT_GROUP ? '未分组' : group
   }
@@ -1735,9 +1756,15 @@ import { markdownToHtml } from './markdown.js'
     const sortWithin = (list) => {
       if (sortKey === 'order') return [...list] // 自定义顺序：保持 order 字段（拖拽/上下移动改它）
       const out = [...list]
-      if (sortKey.startsWith('created')) out.sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0))
-      else out.sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh-Hans-CN'))
-      if (sortKey.endsWith('-asc')) out.reverse()
+      // 统一以「升序」为基础：时间 = 旧→新，标题 = A→Z；再对 -desc 反一次。
+      // （旧实现里时间用降序做基底、标题用升序做基底，却都只在 -asc 时反转，
+      //   导致标题两档方向互换：选 A→Z 实际得到 Z→A。）
+      if (sortKey.startsWith('created')) {
+        out.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
+      } else {
+        out.sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh-Hans-CN'))
+      }
+      if (sortKey.endsWith('-desc')) out.reverse()
       return out
     }
 
@@ -2020,8 +2047,7 @@ import { markdownToHtml } from './markdown.js'
     el.groupFilter.addEventListener('change', () => {
       groupFilter = el.groupFilter.value || ''
       saveView()
-      const p = currentProject
-      if (p) render(p)
+      rerenderOrReload()
     })
   }
   if (el.sortBy) {
@@ -2029,8 +2055,7 @@ import { markdownToHtml } from './markdown.js'
     el.sortBy.addEventListener('change', () => {
       sortKey = SORT_KEYS.includes(el.sortBy.value) ? el.sortBy.value : 'order'
       saveView()
-      const p = currentProject
-      if (p) render(p)
+      rerenderOrReload()
     })
   }
 
