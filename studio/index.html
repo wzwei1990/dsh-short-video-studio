@@ -37,12 +37,16 @@
       <button class="btn" id="projects" type="button" title="项目总览：本工作区所有画布（只读；新建/删除项目请在会话列表操作）">📁 项目</button>
       <button class="btn" id="garment-lib" type="button" title="内置服装素材库（写实 / 动漫 / 人像，来源 paipiange/nvzhuang，MIT）：点图加入画布，可作图生图的服装参考">👗 服装库</button>
       <select class="btn" id="group-filter" title="按分组筛选：只显示该分组的节点（不影响抽帧/作废收纳区）"></select>
-      <select class="btn" id="sort-by" title="组内排序方式：自定义顺序＝由拖拽/上下移动决定；其余为自动排序（带方向）">
+      <select class="btn" id="sort-by" title="排序方式（默认：创建时间 ↓ 新→旧）：组内卡片、组与组之间、作用域之间都按这个键排；想要整页一条全局序列请把右边切到「平铺视图」">
         <option value="order">自定义顺序</option>
         <option value="created-desc">创建时间 ↓ 新→旧</option>
         <option value="created-asc">创建时间 ↑ 旧→新</option>
         <option value="title-asc">标题 A→Z</option>
         <option value="title-desc">标题 Z→A</option>
+      </select>
+      <select class="btn" id="layout" title="视图布局：分组＝按作用域/分组分段（段内按排序键排，段与段之间按各自「排好后第一张卡」的键排，所以整页自上而下不是一条单调序列）；平铺＝不分段，全部卡片按排序键排成一条序列（卡片上标出所属分组）">
+        <option value="group">分组视图</option>
+        <option value="flat">平铺视图</option>
       </select>
       <label class="follow" id="follow-toggle" title="勾选后：进入画布自动定位到最新主线节点；Agent 对话期间新增主线节点会自动滚动跟随（按会话记忆勾选状态）">
         <input type="checkbox" id="autofollow">

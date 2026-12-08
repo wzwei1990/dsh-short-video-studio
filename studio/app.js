@@ -67,18 +67,23 @@ import { markdownToHtml } from './markdown.js'
     renameProject: document.getElementById('rename-project'),
     groupFilter: document.getElementById('group-filter'),
     sortBy: document.getElementById('sort-by'),
+    layout: document.getElementById('layout'),
   }
 
   // 分组筛选 / 组内排序（按会话记忆；''=全部分组）
   // 排序键自带方向：order（自定义，无方向）/ created-desc / created-asc / title-asc / title-desc
   const VIEW_KEY = 'dsh-svs-view:' + sessionId
   const SORT_KEYS = ['order', 'created-desc', 'created-asc', 'title-asc', 'title-desc']
+  // 视图布局：group＝按作用域/分组分段（默认，保留既有观感）；flat＝不分段，全量卡片按排序键一条序列
+  const LAYOUTS = ['group', 'flat']
   let groupFilter = ''
   let sortKey = 'created-desc' // 默认：创建时间 ↓ 新→旧（新卡片在最上面）
+  let layout = 'group'
   try {
     const saved = JSON.parse(localStorage.getItem(VIEW_KEY) || '{}')
     if (typeof saved.groupFilter === 'string') groupFilter = saved.groupFilter
     if (SORT_KEYS.includes(saved.sortKey)) sortKey = saved.sortKey
+    if (LAYOUTS.includes(saved.layout)) layout = saved.layout
     // 兼容旧版：{sortBy:'created'} 没有方向字段 → 一律按「新→旧」迁移（不能默认成 asc）
     else if (['created', 'title'].includes(saved.sortBy)) {
       const dir = saved.sortDir === 'asc' ? 'asc' : 'desc'
@@ -87,7 +92,7 @@ import { markdownToHtml } from './markdown.js'
     }
   } catch {}
   function saveView() {
-    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ groupFilter, sortKey })) } catch {}
+    try { localStorage.setItem(VIEW_KEY, JSON.stringify({ groupFilter, sortKey, layout })) } catch {}
   }
 
   // 当前项目快照（配置面板 / 影响预览用）
@@ -177,6 +182,30 @@ import { markdownToHtml } from './markdown.js'
     const g = String(group == null ? '' : group)
     const i = g.indexOf('/')
     return i > 0 ? g.slice(i + 1) : g
+  }
+
+  /**
+   * 时间排序用的键：createdAt 为主，缺失时回落到 order（与服务端 project.json 的迁移口径一致）。
+   * 旧实现只看 createdAt，缺这个字段的历史节点全被当成 0 挤成一堆，看起来就像「没排」。
+   */
+  function createdKey(n) {
+    return Number(n && n.createdAt) || Number(n && n.order) || 0
+  }
+
+  /** 卡片上的短时间戳（MM-DD HH:mm）；没有创建时间显示「—」。 */
+  function shortTime(ts) {
+    const t = Number(ts)
+    if (!t) return '—'
+    const d = new Date(t)
+    const p = (v) => String(v).padStart(2, '0')
+    return p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes())
+  }
+
+  /** 悬停提示用的完整时间戳。 */
+  function fullTime(ts) {
+    const t = Number(ts)
+    if (!t) return '这张卡没有 createdAt（时间排序时按 order 回退）'
+    return new Date(t).toLocaleString('zh-CN', { hour12: false })
   }
 
   /**
@@ -1423,9 +1452,15 @@ import { markdownToHtml } from './markdown.js'
     const id = document.createElement('span')
     id.className = 'node-id'
     id.textContent = (node.id || '').slice(0, 8)
+    // 创建时间：让「排序到底对不对」一眼可查（时间排序时自上而下应当单调）
+    const time = document.createElement('span')
+    time.className = 'node-time'
+    time.textContent = shortTime(node.createdAt)
+    time.title = '创建时间 ' + fullTime(node.createdAt)
     head.appendChild(kind)
     head.appendChild(title)
     head.appendChild(status)
+    head.appendChild(time)
     head.appendChild(id)
     card.appendChild(head)
 
@@ -1705,6 +1740,7 @@ import { markdownToHtml } from './markdown.js'
       + (sortKey === 'order' ? ' · 排序 自定义'
         : sortKey.startsWith('created') ? ' · 排序 时间' + (sortKey.endsWith('-desc') ? '↓' : '↑')
         : ' · 排序 标题' + (sortKey.endsWith('-desc') ? ' Z→A' : ' A→Z'))
+      + (layout === 'flat' ? ' · 视图 平铺' : '')
       + (nodes.length ? '（主线 ' + main.length + (frames.length ? ' · 抽帧 ' + frames.length : '') + (discards.length ? ' · 作废 ' + discards.length : '') + '）' : '')
 
     if (nodes.length === 0) {
@@ -1760,7 +1796,7 @@ import { markdownToHtml } from './markdown.js'
       // （旧实现里时间用降序做基底、标题用升序做基底，却都只在 -asc 时反转，
       //   导致标题两档方向互换：选 A→Z 实际得到 Z→A。）
       if (sortKey.startsWith('created')) {
-        out.sort((a, b) => (Number(a.createdAt) || 0) - (Number(b.createdAt) || 0))
+        out.sort((a, b) => createdKey(a) - createdKey(b))
       } else {
         out.sort((a, b) => String(a.title || a.id).localeCompare(String(b.title || b.id), 'zh-Hans-CN'))
       }
@@ -1776,25 +1812,86 @@ import { markdownToHtml } from './markdown.js'
       if (!scopeBuckets.has(sc)) scopeBuckets.set(sc, [])
       scopeBuckets.get(sc).push([group, groupNodes])
     }
-    for (const [sc, entries] of scopeBuckets) {
-      const scopeSection = document.createElement('section')
-      scopeSection.className = 'scope'
+
+    // 时间/标题排序时，**组与作用域也跟着重排**：按各自「排好后第一张卡」的键比较。
+    // （之前只排组内卡片，遇到单节点组就完全看不出变化，用户视角就是「切了没反应」。）
+    if (sortKey !== 'order') {
+      const desc = sortKey.endsWith('-desc')
+      const repKey = (list) => {
+        if (!list || !list.length) return desc ? -Infinity : Infinity
+        const first = sortWithin(list)[0]
+        if (sortKey.startsWith('created')) return createdKey(first)
+        return String(first.title || first.id)
+      }
+      const cmpRep = (a, b) => {
+        const ka = repKey(a)
+        const kb = repKey(b)
+        if (typeof ka === 'number' && typeof kb === 'number') return desc ? kb - ka : ka - kb
+        const r = String(ka).localeCompare(String(kb), 'zh-Hans-CN')
+        return desc ? -r : r
+      }
+      // 作用域内：组按代表键排
+      for (const [, entries] of scopeBuckets) {
+        entries.sort((a, b) => cmpRep(a[1], b[1]))
+      }
+      // 作用域之间：按该作用域的代表键排
+      const scopeFlat = [...scopeBuckets.entries()]
+      scopeFlat.sort((a, b) => {
+        const fa = a[1][0] ? a[1][0][1] : []
+        const fb = b[1][0] ? b[1][0][1] : []
+        return cmpRep(fa, fb)
+      })
+      scopeBuckets.clear()
+      for (const [sc, entries] of scopeFlat) scopeBuckets.set(sc, entries)
+    }
+
+    if (layout === 'flat') {
+      // 平铺视图：不分作用域/分组，全部卡片按排序键排成一条序列。
+      // 分组视图里「段内按排序键、段间按各组代表卡」——跨段的全局顺序必然被打断，
+      // 用户视角就是「选了排序却没完全按排序排」。平铺就是把这条序列还给排序键本身。
+      const all = visibleGroups.flatMap(([, ns]) => ns)
+      const ordered = sortWithin(all)
+      const sec = document.createElement('section')
+      sec.className = 'scope'
       const sh = document.createElement('h2')
       sh.className = 'scope-title'
-      const total = entries.reduce((n, [, list]) => n + list.length, 0)
-      sh.textContent = sc + ' · ' + total
-      scopeSection.appendChild(sh)
-      for (const [group, groupNodes] of entries) {
-        const section = document.createElement('section')
-        section.className = 'group'
-        const h = document.createElement('h3')
-        h.className = 'group-title'
-        h.textContent = groupTitle(groupLeaf(group)) + ' · ' + groupNodes.length
-        section.appendChild(h)
-        for (const n of sortWithin(groupNodes)) section.appendChild(nodeCard(n))
-        scopeSection.appendChild(section)
+      sh.textContent = '全部 · ' + ordered.length + '（平铺）'
+      sec.appendChild(sh)
+      const wrap = document.createElement('div')
+      wrap.className = 'group'
+      for (const n of ordered) {
+        const card = nodeCard(n)
+        // 平铺里没有分组标题，卡片上补一个组名徽标，避免丢上下文
+        const badge = document.createElement('span')
+        badge.className = 'node-group'
+        badge.textContent = groupLeaf(n.group || 'ungrouped')
+        const head = card.querySelector('.node-head')
+        ;(head || card).appendChild(badge)
+        wrap.appendChild(card)
       }
-      el.canvas.appendChild(scopeSection)
+      sec.appendChild(wrap)
+      el.canvas.appendChild(sec)
+    } else {
+      for (const [sc, entries] of scopeBuckets) {
+        const scopeSection = document.createElement('section')
+        scopeSection.className = 'scope'
+        const sh = document.createElement('h2')
+        sh.className = 'scope-title'
+        const total = entries.reduce((n, [, list]) => n + list.length, 0)
+        sh.textContent = sc + ' · ' + total
+        scopeSection.appendChild(sh)
+        for (const [group, groupNodes] of entries) {
+          const section = document.createElement('section')
+          section.className = 'group'
+          const h = document.createElement('h3')
+          h.className = 'group-title'
+          h.textContent = groupTitle(groupLeaf(group)) + ' · ' + groupNodes.length
+          section.appendChild(h)
+          for (const n of sortWithin(groupNodes)) section.appendChild(nodeCard(n))
+          scopeSection.appendChild(section)
+        }
+        el.canvas.appendChild(scopeSection)
+      }
     }
 
     // 页尾收纳区：作废/否定（可还原）与抽帧/检查帧（中间产物），默认折叠，不打断主线预览
@@ -1903,10 +2000,14 @@ import { markdownToHtml } from './markdown.js'
     if (alignNode(nodeId, opts.smooth !== false)) {
       flashNode(nodeId)
     } else if (groupFilter) {
-      // 目标卡片被「分组筛选」过滤掉了（不在 DOM 里）→ 先清筛选重渲染，再定位一次
-      groupFilter = ''
+      // 目标卡片被「分组筛选」过滤掉了（不在 DOM 里）→ 切到它所在的分组再定位。
+      // 旧行为是清回「全部分组」，等于把用户选的筛选悄悄丢掉（观感就是「点一下按钮，筛选自己变回全部分组」）。
+      const node = currentProject && (currentProject.nodes || []).find((n) => n.id === nodeId)
+      const targetGroup = node && node.group ? String(node.group) : ''
+      if (!targetGroup || targetGroup === groupFilter) return false
+      groupFilter = targetGroup
       saveView()
-      if (el.groupFilter) el.groupFilter.value = ''
+      if (el.groupFilter) el.groupFilter.value = groupFilter
       if (currentProject) render(currentProject)
       if (!alignNode(nodeId, false)) return false
       flashNode(nodeId)
@@ -1926,7 +2027,15 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 定位到最新主线节点（手动：空白点击 / 📍 按钮 / 跟随模式共用）。 */
-  function locateLatest() {
+  async function locateLatest() {
+    // 先拉一次最新快照再定位：latestMainNodeId 是上次渲染时记下的，
+    // Agent 刚加的卡片还没渲染进来（未勾「跟随最新」时不轮询），
+    // 直接跳就会跳到「上一次的最新」——观感就是「点了没到最新」。
+    try {
+      const project = await api('/canvas')
+      currentProject = project
+      render(project)
+    } catch { /* 拉不到就用现有视图定位，不阻断 */ }
     if (latestMainNodeId) locateNode(latestMainNodeId)
   }
 
@@ -1995,9 +2104,15 @@ import { markdownToHtml } from './markdown.js'
   }
 
   /** 用户正在编辑/弹窗时跳过轮询，避免打断输入。 */
+  const TEXT_INPUT_TYPES = new Set(['text', 'search', 'number', 'email', 'tel', 'url', 'password', 'date', 'time', 'datetime-local', 'month', 'week'])
   function isBusyEditing() {
     const ae = document.activeElement
-    if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.tagName === 'SELECT')) return true
+    const tag = ae && ae.tagName
+    // 只有「正在输入文字」才算忙。旧实现把 checkbox/radio/button 也算忙 ——
+    // 点完「跟随最新」勾选框后焦点留在 input 上，轮询从此每轮都被跳过，
+    // 表现就是「勾了跟随最新，新卡片出来也不跳」。
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true
+    if (tag === 'INPUT' && TEXT_INPUT_TYPES.has(String(ae.type || 'text').toLowerCase())) return true
     const modalHost = document.getElementById('dsh-svs-modal')
     if (modalHost && modalHost.childElementCount) return true
     return !!document.querySelector('textarea.edit')
@@ -2015,6 +2130,7 @@ import { markdownToHtml } from './markdown.js'
       const openLanes = [...el.canvas.querySelectorAll('details.lane[open]')]
         .map((d) => [...d.classList].find((c) => c.startsWith('lane-')))
         .filter(Boolean)
+      currentProject = project
       render(project)
       for (const name of openLanes) {
         const d = el.canvas.querySelector('details.' + name)
@@ -2054,6 +2170,14 @@ import { markdownToHtml } from './markdown.js'
     el.sortBy.value = sortKey
     el.sortBy.addEventListener('change', () => {
       sortKey = SORT_KEYS.includes(el.sortBy.value) ? el.sortBy.value : 'order'
+      saveView()
+      rerenderOrReload()
+    })
+  }
+  if (el.layout) {
+    el.layout.value = layout
+    el.layout.addEventListener('change', () => {
+      layout = LAYOUTS.includes(el.layout.value) ? el.layout.value : 'group'
       saveView()
       rerenderOrReload()
     })

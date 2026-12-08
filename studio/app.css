@@ -387,10 +387,30 @@ body { display: flex; flex-direction: column; }
   border: 1px solid var(--border);
 }
 .node-title { flex: 1; font-weight: 600; }
+/* 平铺视图的组名徽标：没有分组标题时用来交代卡片归属 */
+.node-group {
+  font-size: 10px;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 20px;
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .status { font-size: 11px; padding: 2px 8px; border-radius: 20px; }
 .status.ready { color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, transparent); }
 .status.failed { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .status.pending { color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+/* 卡片创建时间：时间排序时自上而下应当单调，摆出来便于核对 */
+.node-time {
+  font-size: 10px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .node-id { font-size: 10px; color: var(--muted); font-family: ui-monospace, monospace; }
 
 .node-body { padding: 12px 14px; }
