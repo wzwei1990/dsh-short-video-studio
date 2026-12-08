@@ -1899,9 +1899,12 @@ import { markdownToHtml } from './markdown.js'
     if (frames.length) el.canvas.appendChild(laneSection('frames', frames))
 
     // 最新主线节点 = 主线里 createdAt / order 最大者（点画布空白或「最新主线」定位到它）
+    // 有分组筛选时只在**筛选范围内**取：筛选就是当前上下文，定位不该把用户带出这个分组
+    // （全局最新在别的组时，要不要过去由用户自己改筛选决定）。
+    const latestPool = groupFilter ? main.filter((n) => (n.group || 'ungrouped') === groupFilter) : main
     let latestMain = null
-    for (const n of main) {
-      if (!latestMain || ((n.createdAt || n.order || 0) >= (latestMain.createdAt || latestMain.order || 0))) latestMain = n
+    for (const n of latestPool) {
+      if (!latestMain || createdKey(n) >= createdKey(latestMain)) latestMain = n
     }
     latestMainNodeId = latestMain ? latestMain.id : null
     lastMainIds = new Set(main.map((n) => n.id)) // 跟随模式轮询用：比对主线节点集合，发现新增才刷新
@@ -1999,9 +2002,10 @@ import { markdownToHtml } from './markdown.js'
     cancelLocate()
     if (alignNode(nodeId, opts.smooth !== false)) {
       flashNode(nodeId)
-    } else if (groupFilter) {
+    } else if (groupFilter && opts.allowSwitch) {
       // 目标卡片被「分组筛选」过滤掉了（不在 DOM 里）→ 切到它所在的分组再定位。
-      // 旧行为是清回「全部分组」，等于把用户选的筛选悄悄丢掉（观感就是「点一下按钮，筛选自己变回全部分组」）。
+      // 只有显式传 allowSwitch 的调用方才走这条路（默认不切：筛选是用户的上下文，
+      // 「📍最新主线 / 跟随最新」已经在筛选范围内取最新，不需要也不应该把用户带出去）。
       const node = currentProject && (currentProject.nodes || []).find((n) => n.id === nodeId)
       const targetGroup = node && node.group ? String(node.group) : ''
       if (!targetGroup || targetGroup === groupFilter) return false
@@ -2124,7 +2128,10 @@ import { markdownToHtml } from './markdown.js'
     try {
       const project = await api('/canvas')
       const mains = (project.nodes || []).filter((n) => nodeLane(n) === 'main')
-      const fresh = mains.filter((n) => !lastMainIds.has(n.id))
+      // 跟随也只跟「当前分组筛选」范围内的新卡片：筛选是上下文，
+      // 别的组出了新卡不该把你从当前分组拽走（想看那个组就自己改筛选）。
+      const scoped = groupFilter ? mains.filter((n) => (n.group || 'ungrouped') === groupFilter) : mains
+      const fresh = scoped.filter((n) => !lastMainIds.has(n.id))
       if (fresh.length === 0) return
       const target = [...fresh].sort((a, b) => (Number(b.order) || b.createdAt || 0) - (Number(a.order) || a.createdAt || 0))[0]
       const openLanes = [...el.canvas.querySelectorAll('details.lane[open]')]

@@ -48,11 +48,11 @@
         <option value="group">分组视图</option>
         <option value="flat">平铺视图</option>
       </select>
-      <label class="follow" id="follow-toggle" title="勾选后：进入画布自动定位到最新主线节点；Agent 对话期间新增主线节点会自动滚动跟随（按会话记忆勾选状态）">
+      <label class="follow" id="follow-toggle" title="勾选后：进入画布自动定位到最新主线节点；Agent 对话期间新增主线节点会自动滚动跟随（按会话记忆勾选状态）。有分组筛选时只在当前分组范围内跟随，不会被别的组的新卡带出去">
         <input type="checkbox" id="autofollow">
         <span>跟随最新</span>
       </label>
-      <button class="btn" id="locate" type="button" title="定位到最新主线节点（主线资产优先展示）">📍 最新主线</button>
+      <button class="btn" id="locate" type="button" title="定位到最新主线节点（有分组筛选时只在当前分组里找最新，不会把你带出这个分组）">📍 最新主线</button>
       <button class="btn" id="refresh" type="button">刷新</button>
     </div>
   </header>
