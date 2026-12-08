@@ -1,0 +1,73 @@
+{
+  "id": "sand-magi2-t2v-quality",
+  "version": 1,
+  "capability": "video.text2video",
+  "runner": "comfyui",
+  "tier": "quality",
+  "group": "sand-magi2",
+  "displayName": "Sand AI Magi · 文生视频",
+  "description": "Sand AI（magi-2）文生视频，走方舟兼容接口。云 API 实现：画质由服务端决定，无档位梯度，只挂 quality 一档。",
+  "requiresNodes": ["SandVideo", "SaveVideo"],
+  "output": { "mediaType": "video", "hasAudio": true },
+  "graph": {
+    "1": {
+      "class_type": "SandVideo",
+      "inputs": {
+        "profile": "sand",
+        "prompt": "",
+        "model": "magi-2",
+        "mode": "文生视频 / text",
+        "ratio": "16:9",
+        "duration": 5,
+        "width": 0,
+        "height": 0,
+        "length": 0,
+        "fps": 24,
+        "generate_audio": true,
+        "enhance_prompt": "默认 / default",
+        "output_format": "mp4",
+        "base_url_override": "",
+        "api_key_override": "",
+        "seed": -1,
+        "watermark": false,
+        "timeout": 900,
+        "poll_seconds": 3,
+        "extra_json": ""
+      }
+    },
+    "2": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": ["1", 0],
+        "filename_prefix": "sand/t2v",
+        "format": "auto"
+      }
+    }
+  },
+  "params": {
+    "prompt": { "inject": "scalar", "to": { "node": "1", "field": "prompt" } },
+    "width": { "inject": "scalar", "to": { "node": "1", "field": "width" } },
+    "height": { "inject": "scalar", "to": { "node": "1", "field": "height" } },
+    "length": { "inject": "scalar", "to": { "node": "1", "field": "length" } },
+    "fps": { "inject": "scalar", "to": { "node": "1", "field": "fps" }, "default": 24 },
+    "seed": { "inject": "scalar", "to": { "node": "1", "field": "seed" } },
+    "prefix": { "inject": "scalar", "to": { "node": "2", "field": "filename_prefix" } }
+  },
+  "modes": {
+    "quality": { "longSide": 1920 }
+  },
+  "resolution": {
+    "policy": "aspect-ratio",
+    "snap": 32,
+    "longSide": 1920
+  },
+  "constraints": {
+    "aspectRatios": ["16:9", "9:16", "4:3", "1:1", "3:4", "21:9"],
+    "maxDurationFrames": 720,
+    "supportsSubtitles": false,
+    "minSeconds": 4,
+    "maxSeconds": 30
+  },
+  "note": "纯文生，不接任何参考素材。交付 1080p（短边 1080）跟画布比例走：16:9 → 1920×1080，9:16 → 1080×1920；清单按 32 对齐记 1920×1088 / 1088×1920，与成片差 ≤8px。时长按整数秒 4–30。需要组织余额。",
+  "priority": 0
+}

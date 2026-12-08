@@ -1,0 +1,144 @@
+{
+  "id": "sand-magi2-ref2v-quality",
+  "version": 1,
+  "capability": "video.reference2video",
+  "runner": "comfyui",
+  "tier": "quality",
+  "group": "sand-magi2",
+  "displayName": "Sand AI Magi · 参考素材生视频",
+  "description": "Sand AI（magi-2）参考素材生视频（参考图 + 可选参考视频/音频），走方舟兼容接口。云 API 实现：无档位梯度，只挂 quality 一档。节点的 ref_image1..3 三个口每个都能接批次，服务端单任务上限 10 张参考图。",
+  "requiresNodes": [
+    "SandVideo",
+    "SaveVideo"
+  ],
+  "output": {
+    "mediaType": "video",
+    "hasAudio": true
+  },
+  "graph": {
+    "1": {
+      "class_type": "SandVideo",
+      "inputs": {
+        "profile": "sand",
+        "prompt": "",
+        "model": "magi-2",
+        "mode": "参考素材 / reference",
+        "ratio": "16:9",
+        "duration": 5,
+        "width": 0,
+        "height": 0,
+        "length": 0,
+        "fps": 24,
+        "generate_audio": true,
+        "enhance_prompt": "默认 / default",
+        "output_format": "mp4",
+        "base_url_override": "",
+        "api_key_override": "",
+        "seed": -1,
+        "watermark": false,
+        "timeout": 900,
+        "poll_seconds": 3,
+        "extra_json": ""
+      }
+    },
+    "2": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "1",
+          0
+        ],
+        "filename_prefix": "sand/ref2v",
+        "format": "auto"
+      }
+    }
+  },
+  "params": {
+    "prompt": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "prompt"
+      }
+    },
+    "width": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "width"
+      }
+    },
+    "height": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "height"
+      }
+    },
+    "length": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "length"
+      }
+    },
+    "fps": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "fps"
+      },
+      "default": 24
+    },
+    "seed": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "seed"
+      }
+    },
+    "refs": {
+      "inject": "image",
+      "via": "node",
+      "node": "LoadImage",
+      "to": {
+        "node": "1",
+        "field": "ref_image${i+1}"
+      },
+      "max": 3
+    },
+    "prefix": {
+      "inject": "scalar",
+      "to": {
+        "node": "2",
+        "field": "filename_prefix"
+      }
+    }
+  },
+  "modes": {
+    "quality": {
+      "longSide": 1920
+    }
+  },
+  "resolution": {
+    "policy": "aspect-ratio",
+    "snap": 32,
+    "longSide": 1920
+  },
+  "constraints": {
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "4:3",
+      "1:1",
+      "3:4",
+      "21:9"
+    ],
+    "maxDurationFrames": 720,
+    "supportsSubtitles": false,
+    "minSeconds": 4,
+    "maxSeconds": 30
+  },
+  "note": "参考素材模式（role=reference_image）：节点只有 ref_image1..3 三个图槽（清单字段写 ref_image${i+1}，因为 refs 循环的 ${i} 是 0 起），每槽可接批次（ImageBatch 链）按帧展开；服务端单任务上限 10 张，超过在提交前报错。首帧 / 首尾帧与参考素材在 Magi 侧互斥，本清单固定走参考素材。参考视频/音频需先上传成 asset://（节点内 ref_video_path / ref_audio_path），本清单不注入这两项。交付 1080p（短边 1080）跟画布比例走，清单按 32 对齐记 1920×1088 / 1088×1920，与成片差 ≤8px。需要组织余额。",
+  "priority": 0
+}

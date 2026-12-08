@@ -4,6 +4,20 @@
 > 历史条目中的实测数字是当次测量的原始记录，条件（冷/热、源片、目标）未统一时以 [`docs/benchmarks.md`](docs/benchmarks.md) 的口径表为准。
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
+
+### 1.19.0-fork.14 — Sand AI（Magi）视频实现
+
+> 把 ComfyUI 侧的 `SandVideo` 节点接进能力注册表：云 API 实现，画质由服务端决定，只声明 quality 一档。
+
+- `workflows/sand-magi2-i2v-quality.json`：`video.image2video`，首帧生视频（`mode=首帧`），`first_frame` 由 `via: node` 动态建 `LoadImage` 注入。
+- `workflows/sand-magi2-t2v-quality.json`：`video.text2video`，纯文生视频（此前该能力没有任何实现）。
+- 交付尺寸：Magi 固定 1080p（**短边 1080**，跟画布比例走）。清单按 32 对齐记 1920×1088 / 1088×1920，与成片差 ≤8px（0.7%）；`note` 里写明了这个口径。
+- 时长：服务端只收**整数秒 4–30**（`maxDurationFrames: 720`），节点内按 `length/24` 四舍五入。
+- 默认归属：`priority` 与 H3 相同，按 id 排序落在 H3 之后 → **不会抢占 image2video 的默认实现**；要试 Sand 用 `~/.dsh/dsh-short-video-studio.json` 的 `pins` 钉住，或直接请求 `video.text2video`（该能力目前只有它）。
+- 前置条件：Sand 组织余额（否则服务端返回 `InsufficientBalance`）。
+- `workflows/sand-magi2-ref2v-quality.json`：`video.reference2video`，参考素材生视频。参考图注入到 `ref_image${i+1}`（节点槽位**1 起**，而 refs 循环的 `${i}` 是 0 起——写成 `${i}` 会让第一张落到不存在的 `ref_image0`），`max: 3`；每槽可接批次，服务端单任务上限 10 张。
+- **runner 修正**：清单里的 `params.refs.max` 原先只是**声明**、执行时被忽略 → 第 4 张图会落到 `ref_image4` 这种不存在的输入上，ComfyUI 报错完全指不到原因。现在在 runner 上传前按 `max` 拦住并给出明确上限提示（对 H3 ref2v 的 8 张声明同样生效）。
+
 ### 1.19.0-fork.13 — 定位与跟随按当前分组筛选
 
 > 「📍最新主线 / 跟随最新」的口径改为「当前筛选范围内最新」，不再把用户带出正在浏览的分组。
