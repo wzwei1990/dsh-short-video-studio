@@ -152,7 +152,7 @@ import { markdownToHtml } from './markdown.js'
   }
   // 手动上传：图片 + 音频。音频默认归到「voice refs」组（可作声线参考），用户仍可在对话框里改。
   const UPLOAD_IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
-  const UPLOAD_ACCEPT = UPLOAD_IMAGE_ACCEPT + ',audio/*'
+  const UPLOAD_ACCEPT = UPLOAD_IMAGE_ACCEPT + ',audio/*,video/mp4,video/quicktime,video/webm'
   const AUDIO_UPLOAD_GROUP = 'voice refs'
   const AUDIO_EXT_RE = /\.(wav|mp3|m4a|aac|flac|ogg|opus)$/i
   const UPLOAD_MAX_BYTES = 24 * 1024 * 1024
@@ -658,7 +658,8 @@ import { markdownToHtml } from './markdown.js'
 
       const lbl = document.createElement('label')
       lbl.className = 'field-label'
-      lbl.textContent = '分组（可留空 = 未分组；音频默认归到「' + AUDIO_UPLOAD_GROUP + '」，之后每张卡仍可单独改分组）'
+      const videoOnly = files.length > 0 && files.every((f) => /\.(mp4|mov|webm)$/i.test(f.name))
+      lbl.textContent = '分组（可留空 = 未分组；音频默认归到「' + AUDIO_UPLOAD_GROUP + '」' + (videoOnly ? '；视频建议单独一组，方便拼接时挑选' : '') + '，之后每张卡仍可单独改分组）'
       const groupInput = document.createElement('input')
       groupInput.type = 'text'
       groupInput.setAttribute('list', 'dsh-svs-groups')
@@ -2194,7 +2195,7 @@ import { markdownToHtml } from './markdown.js'
   // 按钮文案在 index.html 里是「上传图片」；这里以 JS 统一改成「上传素材」，避免文案和 accept（图片 + 音频）不一致。
   if (el.addUpload) {
     el.addUpload.textContent = '＋ 上传素材'
-    el.addUpload.title = '从本机选择图片（png/jpg/webp/gif）或音频（wav/mp3/m4a/aac/flac/ogg，可多选），直接成为画布上的素材卡'
+    el.addUpload.title = '从本机选择图片（png/jpg/webp/gif）、音频（wav/mp3/m4a/aac/flac/ogg）或视频（mp4/mov/webm，单个 ≤24MB，可多选），直接成为画布上的素材卡'
     el.addUpload.addEventListener('click', () => chooseFilesAndUpload())
   }
   if (el.addAssets) el.addAssets.addEventListener('click', () => openAssetLibrary())

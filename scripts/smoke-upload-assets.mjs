@@ -14,7 +14,7 @@ import { join } from 'node:path'
 import { _internals } from '../lib/index.js'
 import { loadLibrary, registerAsset, assetFile } from '../lib/assets.js'
 
-const { parseDataUrlImage, importManualImage, copyAssetToCanvas, replaceNodeImage } = _internals
+const { parseDataUrlImage, parseDataUrlMedia, importManualImage, copyAssetToCanvas, replaceNodeImage } = _internals
 
 // 1x1 PNG（跨工具可识别的最小合法 PNG）
 const PNG_B64 =
@@ -73,6 +73,29 @@ try {
     let threw = false
     try { await importManualImage(dir, S_A, { filename: 'x.png', dataUrl: 'data:text/plain;base64,aGk=' }, '') } catch { threw = true }
     ok(threw, '非图片 dataURL 拒绝且不落节点')
+  }
+
+  console.log('# 视频上传（mp4 / mov）')
+  {
+    const mp4 = parseDataUrlMedia('data:video/mp4;base64,' + Buffer.from('ftypisom').toString('base64'))
+    ok(mp4.ext === '.mp4' && mp4.kind === 'video', 'video/mp4 → .mp4 且 kind=video')
+    const mov = parseDataUrlMedia('data:video/quicktime;base64,' + Buffer.from('moov').toString('base64'))
+    ok(mov.ext === '.mov' && mov.kind === 'video', 'video/quicktime → .mov 且 kind=video')
+    ok(parseDataUrlMedia('data:audio/wav;base64,AAAA').kind === 'audio', '音频仍判成 audio')
+    ok(parseDataUrlMedia('data:image/png;base64,' + PNG_B64).kind === 'image', '图片仍判成 image')
+    let threw = false
+    try { parseDataUrlMedia('data:video/x-matroska;base64,AAAA') } catch { threw = true }
+    ok(threw, '不支持的视频容器（mkv）会被拒绝而不是静默当图片')
+
+    const videoNode = await importManualImage(
+      dir, S_A, { filename: '批量取回.mp4', dataUrl: 'data:video/mp4;base64,' + Buffer.from('ftypisom-batch').toString('base64') }, '剪辑素材',
+    )
+    ok(videoNode.kind === 'video', '视频节点 kind=video')
+    ok(videoNode.title === '批量取回', '视频标题取文件名（去扩展名）')
+    const absVideo = join(dir, ...videoNode.media.split('/'))
+    ok(existsSync(absVideo), '视频文件落盘')
+    const savedA = JSON.parse(readFileSync(join(dir, 'canvas', S_A, 'project.json'), 'utf8'))
+    ok(savedA.nodes.some((n) => n.id === videoNode.id && n.kind === 'video'), '视频节点写进 project.json')
   }
 
   console.log('# copyAssetToCanvas（资产库 → 画布，跨会话）')

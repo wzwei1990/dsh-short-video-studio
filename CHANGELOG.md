@@ -4,6 +4,15 @@
 > 历史条目中的实测数字是当次测量的原始记录，条件（冷/热、源片、目标）未统一时以 [`docs/benchmarks.md`](docs/benchmarks.md) 的口径表为准。
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
+### 1.19.0-fork.15 — 画布支持上传视频
+
+> 批量取回、外部剪辑的 mp4/mov 之前无法落画布（上传接口只收图片/音频）；现在「＋ 上传素材」直接收视频。
+
+- **后端**：`UPLOAD_MIME` 增加 `video/mp4` / `video/quicktime` / `video/webm`；`parseDataUrlMedia()` 允许 `video/*` 并按后缀映射 `kind`（video / audio / image），不支持的容器（如 mkv）明确报错而不是静默当成图片。
+- **节点**：`importManualImage()` 兜底名加「视频」，并用 ffprobe 读时长写进 `params.durationSec`（本机没有 ffprobe 就略过，不阻断上传）；产物是 `kind=video` 的画布节点，可直接参与拼接、抽帧、入库、交付。
+- **前端**：文件选择器 `accept` 加 `video/mp4,video/quicktime,video/webm`；上传按钮 tooltip 与分组对话框文案同步（纯视频时提示建议单独成组）。
+- **上限**：单个文件仍为 24MB（前端/后端同口径）；请求体上限 64MB，需要更大时单独放宽视频即可。
+- 冒烟：`smoke-upload-assets.mjs` 41 → 50 checks（mp4/mov 映射、音频/图片判定不受影响、mkv 拒绝、视频节点落盘并写入 project.json）。
 
 ### 1.19.0-fork.14 — Sand AI（Magi）视频实现
 
