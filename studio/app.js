@@ -954,7 +954,15 @@ import { markdownToHtml } from './markdown.js'
           const img = document.createElement('img')
           img.loading = 'lazy'
           img.alt = id
-          img.src = 'https://raw.githubusercontent.com/paipiange/nvzhuang/main/' + (view.kind === 'anime' ? 'assets/anime/img' : 'assets/img') + '/' + id + '.webp'
+          // 本地缓存优先（整库同步过就完全离线）；没缓存再回退原站
+          const remoteSrc = GARMENT_RAW + '/' + (view.kind === 'anime' ? 'assets/anime/img' : 'assets/img') + '/' + id + '.webp'
+          const localSrc = ROUTE_ROOT + '/api/garment/image?kind=' + (view.kind === 'anime' ? 'anime' : 'real') + '&id=' + encodeURIComponent(id)
+          img.src = localSrc
+          img.addEventListener('error', () => {
+            if (img.dataset.fallback) return
+            img.dataset.fallback = '1'
+            img.src = remoteSrc
+          })
           const cap = document.createElement('span')
           cap.textContent = m.title || id
           const sub = document.createElement('em')

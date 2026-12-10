@@ -3,7 +3,17 @@
 > 完整历史（按版本倒序）。README 只保留最近两个版本；更早版本见本文件。
 > 历史条目中的实测数字是当次测量的原始记录，条件（冷/热、源片、目标）未统一时以 [`docs/benchmarks.md`](docs/benchmarks.md) 的口径表为准。
 
-> 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
+> 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。### 1.19.0-fork.16 — 服装库原图本地缓存
+
+> 「点图加入画布」原先每次都要服务端去 raw.githubusercontent.com 拉原图，网络一抖就 `500 fetch failed`；现在缓存优先，整库可一次下到本地。
+
+- **缓存目录** `~/.dsh/dsh-short-video-studio/garment-cache/<real|anime>/<ID>.webp`：放在用户目录而不是包目录，升级/重装插件不会丢。
+- **加入画布** 缓存命中直接拷本地文件（完全不联网）；未命中才拉取并回写缓存，节点 `params.garmentSource` 记录 cache/network。
+- **缩略图** 新增 tokenless 路由 `GET /api/garment/image?kind=&id=`（`<img>` 带不了请求头，内容是公开素材、不涉及凭据）；未缓存返回 404，前端 `onerror` 回退原站。
+- **状态** `GET /garment/cache` 返回已缓存 N/M，便于面板提示。
+- **整库同步** `node scripts/sync-garments.mjs`：只补缺、断点续传，支持 `--force` / `--kind real|anime` / `--limit N` / `--concurrency`。首次同步 2727 张（real 1407 + anime 1320，约 162MB）实测 0 失败。
+- 冒烟：`smoke-upload-assets` 50 checks、`smoke-canvas-home` 90 项照旧通过。
+
 ### 1.19.0-fork.15 — 画布支持上传视频
 
 > 批量取回、外部剪辑的 mp4/mov 之前无法落画布（上传接口只收图片/音频）；现在「＋ 上传素材」直接收视频。
