@@ -5,6 +5,19 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.25 — 去掉 5s 轮询，改为「点按钮即拉取」
+
+> 上版的 5 秒 `setInterval` 是为「设置改动后工具条自动跟上」加的临时手段；现在改成事件驱动，零定时器。
+
+- **去掉轮询**：`grep -c setInterval lib/client.js` = 0。
+- **点「图片 / 视频」时先 `await tierBroker.refresh()`**，再用 `resolveTier`（手选 > 模式档位 > 首个）算档位、按该档长边算 `size=` 写命令行 —— 改了设置后重新点一下按钮就是最新档位。
+- 其余保留的同步时机：组件挂载、窗口重新聚焦、页面变可见、设置面板保存成功后通知。
+- 顺带把按钮写入命令行的旧写法（`matrixLongSide(tierMatrixCache, cur)`，矩阵未加载时取不到值）换成解析后的长边，按钮写出的命令行与下拉显示必然一致。
+
+验证：`node --check` 通过；`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-tools` 201 项全过。
+
+
+
 ### 1.19.0-fork.24 — 视频档位只剩 quality + 命令行不跟着更新
 
 > 两个真问题：① 视频档位下拉只有 quality；② 命令行留着旧的 `tier=fast / size=1344x768`，和下拉显示不一致。
