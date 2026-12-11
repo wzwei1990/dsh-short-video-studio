@@ -5,6 +5,20 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.21 — 工具条档位与设置双向同步
+
+> 输入框下方生成工具条的「档位」原来只在视频侧生效、图片侧只显示不发送；现在两侧都做到「显示什么就发什么」，并与设置里的模式档位双向同步。
+
+- **显示值**：手选 > 设置里的「模式档位」（`cfg.defaultTier`）> 该能力第一个档位；下拉里有真实名字，不再只靠兜底。
+- **发送**：`/image-generate` 与 `/video-generate` 的命令行**都带上 `tier=`**（此前图片侧省略，于是显示 fast 却按画布/默认档跑）。
+- **双向同步**：工具条改档位 → 写回 `cfg.defaultTier[能力]`（设置面板下次打开即是新值）；设置面板保存配置 → 工具条同一页面即时刷新（共用一份缓存 + 订阅）。
+- **粒度按能力**：图片 `text2image` / `image2image` 各一份，视频 `reference2video` / `image2video` / `text2video` 各一份，互不覆盖。
+- 顺带去掉视频档位选项里的「约 Ns」（清单里手写的 estSeconds，不是实测）。
+
+验证：`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-upload-assets` 50 checks、`smoke-default-tier` 10 checks、`smoke-tools` 201 项全过；`node --check` 通过。
+
+
+
 ### 1.19.0-fork.20 — 资产覆盖按需显示 + 每模式档位冒烟
 
 > 「资产覆盖（换模型文件）」不再硬删：注册表里没有实现声明模型资产时整节隐藏，将来部署本地模型自动出现。
