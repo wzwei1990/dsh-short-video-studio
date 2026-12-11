@@ -5,6 +5,17 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.22 — 修复：工具条的「图片 / 视频」按钮点不动
+
+> fork.21 把档位 broker 插进了「设置面板」函数内部，而输入框工具条是另一个组件——引用在作用域外，工具条渲染时抛 ReferenceError，整块卡片挂掉，两个按钮点了没反应（`node --check` 只查语法，拦不住这种作用域错）。
+
+- **修复**：`tierBroker` 与 `useTierDefaults()` 整体移到**模块级**（`const CONFIG_API` / `TIER_OPTIONS` 之后、`ComfyUISettings` 之前，缩进对齐），工具条与设置面板都能正常引用。
+- 功能不变：档位显示值＝手选 > 设置里的模式档位 > 首个档位；命令行始终带 `tier=`；工具条改档位写回 `cfg.defaultTier[能力]`，设置面板改档位同页即时刷新工具条。
+
+验证：`node --check` 通过；`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-tools` 201 项全过；`grep -c "const tierBroker"` = 1（无残留重复定义）。
+
+
+
 ### 1.19.0-fork.21 — 工具条档位与设置双向同步
 
 > 输入框下方生成工具条的「档位」原来只在视频侧生效、图片侧只显示不发送；现在两侧都做到「显示什么就发什么」，并与设置里的模式档位双向同步。
