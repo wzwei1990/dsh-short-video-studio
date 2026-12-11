@@ -5,6 +5,16 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.24 — 视频档位只剩 quality + 命令行不跟着更新
+
+> 两个真问题：① 视频档位下拉只有 quality；② 命令行留着旧的 `tier=fast / size=1344x768`，和下拉显示不一致。
+
+- **只剩 quality**：`tiersOf()` 仍在按旧「策略」的 `c.availableTiers` 裁剪档位。配置里 `strategyOf[video.reference2video] = s-sand-magi2`（只提供 quality），于是下拉被砍到只剩一档。策略 UI 已删除，直接返回能力自身的三档。
+- **命令行不更新**：重同步 effect 的依赖里没有 `props.input.draft`——`go()` 先按兜底值写了一版，之后矩阵/模式档位到位也不会重写。改为把 draft 纳入依赖，并且**只比较命令行首行**（相同就不写，避免 setDraft → draft 变 → effect 再跑的自激）。
+- 验证方式：把 `lib/client.js` 里的真实函数抽到独立端口（8798）的静态夹具里跑断言，6/6 通过（三档齐全、解析优先级、`tier=`/`size=` 一致、切 quality 同步、首行稳定）；另 `smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-tools` 201 项全过。
+
+
+
 ### 1.19.0-fork.23 — 档位「显示 / 命令行 / 尺寸」三者统一
 
 > 上一版出现过「下拉显示 quality、命令行却是 tier=fast、尺寸提示又是 1920×1088」——界面与命令行各算了一套档位。
