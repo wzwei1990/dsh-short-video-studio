@@ -5,6 +5,20 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.18 — 每个模式一个档位 + 工具条只显示本插件
+
+> 注册表面板定稿为「每个模式：选一个档位 + 每个档位选模型」；输入框下方的生成工具条同步只显示 ark-flex 的实现，并去掉假的耗时估计。
+
+- **每模式档位**：面板每个能力首行是「档位」下拉，选中即写 `cfg.defaultTier[能力]`；运行时优先级＝**工具显式 tier > 该模式的档位 > 画布 settings.imageTier/mode > quality**（`runRender` 与两处门同步）。
+- **档位下拉去抽象化**：删掉「跟随注册表首选」「策略/预设」下拉与圆圈单选；三档下拉只列具体实现，显示即当前生效值。
+- **Seedance 文生视频**：新增 `arkflex-seedance-t2v-{fast,balanced,quality}`（从 i2v 克隆，mode 切文生）；`fast=480p / balanced=720p / quality=1080p`，并把 `resolution` 字段与长边对齐（此前 quality 与 balanced 都是 1344，quality 无增益）。
+- **显示顺序**：图片在前，视频第一块是「文生视频」。
+- **生成工具条**：档位矩阵过滤到 `arkflex-*` / `sand-magi2-*` / `happywan-*`；尺寸提示由「内部实现 id + 约 Ns」改为「人类可读实现名」，不再显示清单里手写的 estSeconds。
+
+验证：`smoke-manifest` 96 份清单全过、`smoke-canvas-home` 90 项、`smoke-upload-assets` 50 checks；`node --check` 通过。
+
+
+
 ### 1.19.0-fork.17 — HappyWan 接入 + 注册表面板只留本插件
 
 > HappyWan（阿里云百炼）补齐了 studio 三档实现；注册表面板改成「每能力三档下拉」，并且只列本插件（ark-flex）提供的实现。

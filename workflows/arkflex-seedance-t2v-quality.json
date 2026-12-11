@@ -1,0 +1,128 @@
+{
+  "id": "arkflex-seedance-t2v-quality",
+  "version": 1,
+  "capability": "video.text2video",
+  "runner": "comfyui",
+  "displayName": "Seedance 2.5 Flash · 文生视频 1920/quality",
+  "description": "火山方舟 Seedance 2.5 Flash 文生视频：只给提示词，不需要任何参考图 / 首帧。同一节点也支持首帧 / 首尾帧 / 参考素材（那些走 i2v / ref2v 清单）。",
+  "tier": "quality",
+  "group": "arkflex-seedance-t2v",
+  "priority": 0,
+  "estSeconds": 180,
+  "output": {
+    "mediaType": "video",
+    "hasAudio": true
+  },
+  "requiresNodes": [
+    "ArkVideo",
+    "SaveVideo"
+  ],
+  "graph": {
+    "1": {
+      "class_type": "ArkVideo",
+      "inputs": {
+        "profile": "standard",
+        "prompt": null,
+        "model": "doubao-seedance-2-5-flash-261115",
+        "mode": "文生视频 / text",
+        "resolution": "1080p",
+        "ratio": "16:9",
+        "duration": 5,
+        "width": null,
+        "height": null,
+        "length": null,
+        "fps": 24,
+        "generate_audio": true,
+        "output_format": "mp4",
+        "base_url_override": "",
+        "api_key_override": "",
+        "seed": null,
+        "watermark": false,
+        "timeout": 900,
+        "poll_seconds": 2,
+        "extra_json": "",
+        "custom_model": ""
+      }
+    },
+    "2": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "1",
+          0
+        ],
+        "filename_prefix": null,
+        "format": "mp4",
+        "codec": "h264"
+      }
+    }
+  },
+  "params": {
+    "prompt": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "prompt"
+      }
+    },
+    "width": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "width"
+      }
+    },
+    "height": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "height"
+      }
+    },
+    "length": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "length"
+      }
+    },
+    "seed": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "seed"
+      }
+    },
+    "prefix": {
+      "inject": "scalar",
+      "to": {
+        "node": "2",
+        "field": "filename_prefix"
+      }
+    }
+  },
+  "modes": {
+    "quality": {
+      "longSide": 1920
+    }
+  },
+  "resolution": {
+    "policy": "aspect-ratio",
+    "snap": 32,
+    "default": [
+      1920,
+      1088
+    ]
+  },
+  "constraints": {
+    "aspectRatios": [
+      "1:1",
+      "4:3",
+      "3:4",
+      "3:2",
+      "2:3",
+      "16:9",
+      "9:16"
+    ]
+  }
+}
