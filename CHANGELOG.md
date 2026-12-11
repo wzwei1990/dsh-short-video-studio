@@ -5,6 +5,18 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.23 — 档位「显示 / 命令行 / 尺寸」三者统一
+
+> 上一版出现过「下拉显示 quality、命令行却是 tier=fast、尺寸提示又是 1920×1088」——界面与命令行各算了一套档位。
+
+- **统一解析**：新增模块级 `resolveTier(能力, 可用档位, 手选, 设置默认)`（手选 > 模式档位 > 第一个），下拉、命令行、尺寸提示都调它。
+- **重同步 effect**：`matrix / 模式档位 / 手选 / 比例 / 时长 / 张数` 任一变化就按解析结果重写斜杠命令行（含 `tier=` 与按该档长边算出的 `size=`），避免旧草稿残留。
+- 结果：下拉显示什么、命令行就写什么、尺寸提示就是该档长边，三者必然一致。
+
+验证：`node --check` 通过；`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-default-tier` 10 checks、`smoke-tools` 201 项全过。
+
+
+
 ### 1.19.0-fork.22 — 修复：工具条的「图片 / 视频」按钮点不动
 
 > fork.21 把档位 broker 插进了「设置面板」函数内部，而输入框工具条是另一个组件——引用在作用域外，工具条渲染时抛 ReferenceError，整块卡片挂掉，两个按钮点了没反应（`node --check` 只查语法，拦不住这种作用域错）。
