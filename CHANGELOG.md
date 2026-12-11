@@ -5,6 +5,20 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.20 — 资产覆盖按需显示 + 每模式档位冒烟
+
+> 「资产覆盖（换模型文件）」不再硬删：注册表里没有实现声明模型资产时整节隐藏，将来部署本地模型自动出现。
+
+- **资产覆盖按需显示**：判定条件＝有实现的清单里声明了 `assets`（即图里用 `$assets.*`）。远程 API 实现（apiyi / Seedance / HappyWan / Magi）都没有，所以现在看不到；换成本地模型后自动出现，不需改代码。
+- **`defaultTierOf` 导出到 `_internals`**，供 `scripts/smoke-default-tier.mjs` 校验：合法值原样返回、非法档位/未知能力/缺配置段回落空串，并用源码断言锁住「模式档位优先于画布档位」的分支顺序。
+- 新增冒烟 `scripts/smoke-default-tier.mjs`（10 checks）。
+
+数据侧（不在仓库）：清掉归档 RunningHub 清单后残留的悬空引用——`preferred` 各 1 条、`strategies` 各 1 条 RunningHub 预设；复查悬空引用为 0。
+
+验证：`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-upload-assets` 50 checks、`smoke-default-tier` 10 checks、`smoke-tools` 201 项全过。
+
+
+
 ### 1.19.0-fork.19 — 档位下拉改名（数据计算 + 去重）
 
 > 面板里档位的名字改为按数据算，不再用清单里手写的 `displayName`（那份写着快照时的分辨率/档位，早就过期）；分组名也从长串改成家族名。
