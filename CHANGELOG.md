@@ -3,7 +3,27 @@
 > 完整历史（按版本倒序）。README 只保留最近两个版本；更早版本见本文件。
 > 历史条目中的实测数字是当次测量的原始记录，条件（冷/热、源片、目标）未统一时以 [`docs/benchmarks.md`](docs/benchmarks.md) 的口径表为准。
 
-> 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。### 1.19.0-fork.16 — 服装库原图本地缓存
+> 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
+
+### 1.19.0-fork.17 — HappyWan 接入 + 注册表面板只留本插件
+
+> HappyWan（阿里云百炼）补齐了 studio 三档实现；注册表面板改成「每能力三档下拉」，并且只列本插件（ark-flex）提供的实现。
+
+- **9 份清单**（命名沿用 `<family>-<mode>-<tier>`）：`happywan-t2v-*` / `happywan-i2v-*` / `happywan-ref2v-*`，各 fast/balanced/quality。
+  - 档位别名：fast=480P、balanced=720P、quality=1080P（同一实现，靠 resolution 区分）；
+  - 时长：studio 帧数按 24fps 换算成秒并夹进 2–45；`supportsSubtitles: false`；
+  - 交付尺寸由服务端决定（854×480 / 1280×720 / 1920×1080），清单按 32 对齐记 832/1280/1920 并在 note 说明（与 Sand 同一处理）。
+- **注册表面板（lib/client.js）**：
+  - 只保留 `arkflex-*` / `sand-magi2-*` / `happywan-*`；其它包（H3 全家、RunningHub、Flux、Qwen、超分、补帧、重生成）不出现在面板里，没有本插件实现的能力整块隐藏；
+  - 每个能力三档各一行下拉，选完直接写 `cfg.tiers`（不再需要「先建策略」）；
+  - 原来的策略单选 / 编辑档位 / 清单 / 未分级收进 `<details>`「策略与高级」，默认收起；
+  - 下拉项显示 `displayName`，缺节点的实现标灰并在选中时提示。
+
+验证：`smoke-manifest` 93 份清单全通过（84+9）、`smoke-canvas-home` 90 项、`smoke-upload-assets` 50 checks；`node --check lib/client.js` 通过，diff +57/−1。
+
+
+
+### 1.19.0-fork.16 — 服装库原图本地缓存
 
 > 「点图加入画布」原先每次都要服务端去 raw.githubusercontent.com 拉原图，网络一抖就 `500 fetch failed`；现在缓存优先，整库可一次下到本地。
 

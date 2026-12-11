@@ -1,0 +1,128 @@
+{
+  "id": "happywan-t2v-quality",
+  "version": 1,
+  "capability": "video.text2video",
+  "runner": "comfyui",
+  "tier": "quality",
+  "group": "happywan",
+  "displayName": "HappyWan（阿里云百炼） · 文生视频（1080P）",
+  "description": "阿里云百炼 HappyWan 文生视频，1080P（quality 档别名）。走业务空间/套餐专属域名 + 异步任务；输出固定 24fps；首尾帧与参考素材按官方规则互斥（这里按能力拆成不同清单）。",
+  "requiresNodes": [
+    "HappyWanVideo",
+    "SaveVideo",
+    "LoadImage"
+  ],
+  "output": {
+    "mediaType": "video",
+    "hasAudio": true
+  },
+  "graph": {
+    "1": {
+      "class_type": "HappyWanVideo",
+      "inputs": {
+        "profile": "dashscope",
+        "prompt": "",
+        "model": "happywan",
+        "mode": "文生视频 / text",
+        "resolution": "1080P",
+        "ratio": "adaptive",
+        "duration": 5,
+        "width": 0,
+        "height": 0,
+        "length": 0,
+        "fps": 24,
+        "audio": true,
+        "return_last_frame": false,
+        "output_format": "mp4",
+        "watermark": false,
+        "base_url_override": "",
+        "api_key_override": "",
+        "poll_seconds": 10,
+        "timeout": 1800,
+        "extra_json": ""
+      }
+    },
+    "2": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "1",
+          0
+        ],
+        "filename_prefix": "happywan/out",
+        "format": "auto"
+      }
+    }
+  },
+  "params": {
+    "prompt": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "prompt"
+      }
+    },
+    "width": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "width"
+      }
+    },
+    "height": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "height"
+      }
+    },
+    "length": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "length"
+      }
+    },
+    "fps": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "fps"
+      },
+      "default": 24
+    },
+    "prefix": {
+      "inject": "scalar",
+      "to": {
+        "node": "2",
+        "field": "filename_prefix"
+      }
+    }
+  },
+  "modes": {
+    "quality": {
+      "longSide": 1920
+    }
+  },
+  "resolution": {
+    "policy": "aspect-ratio",
+    "snap": 32,
+    "longSide": 1920
+  },
+  "constraints": {
+    "aspectRatios": [
+      "16:9",
+      "9:16",
+      "4:3",
+      "1:1",
+      "3:4",
+      "21:9"
+    ],
+    "maxDurationFrames": 720,
+    "supportsSubtitles": false,
+    "minSeconds": 2,
+    "maxSeconds": 45
+  },
+  "note": "交付分辨率由服务端决定：480P=854×480 / 720P=1280×720 / 1080P=1920×1080，清单按 32 对齐记 832 / 1280 / 1920（1080P 与成片差 ≤8px）。时长是**秒**：由 studio 的帧数按 24fps 换算并夹进 2–45 秒；不支持画面内字幕。",
+  "priority": 0
+}
