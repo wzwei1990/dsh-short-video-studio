@@ -5,6 +5,20 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.28 — 修「点图片/视频不写命令行、要切换一下才出现」
+
+> 根因：`GenToggle` 里引用了未声明的 `matrix`（那是 `InnerGenBar` 的 state）→ 点击时先 `genPatch` 切了模式、参数条出来了，随后算档位/尺寸抛 `ReferenceError`，命令行写不出来；动一下参数条（InnerGenBar 的 mutate 有 matrix）才补上。
+
+- **`GenToggle` 补 `matrix` state** + 挂载时 `loadTierMatrix()`；点按钮时若矩阵未加载先 `await loadTierMatrix()` 再写。
+- **`go(mode)` 改 async**：先 `await tierBroker.refresh()` 取最新设置档位，再按该档长边算 `size=` 写命令行；加 `goSeq` 防快速连点乱序。
+- **草稿改从 `useInput` 钩子读取**（新 DSH slot 只给 `useInput`、没有 `props.input`），点击写头时保留用户 prompt。
+- `InnerGenBar.mutate` 的 `matrix` 兜底 `matrix || tierMatrixCache`。
+- 图片、视频共用同一个 `go(mode)`，两个按钮同时修复。
+
+验证：夹具（真实抽取 `GenToggle` 的 `go` + `svs*`）12 项通过（直接点图片立即写命令且尺寸按 fast 声明为 1152x640、矩阵未加载先加载、刷新后 balanced→1280x736、点视频写视频命令、再点退出只留 prompt、连点防乱序）；`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-tools` 201 项、`smoke-client-settings` 通过。`smoke-tier-resolution` 因当前 ComfyUI 未注册 HappyWanVideo 等节点失败（环境原因，与本次无关）。
+
+
+
 ### 1.19.0-fork.27 — 兼容 DSH 0.3.0-rc.1
 
 > DSH 升级到 0.3.0-rc.1 后，插件宿主侧与浏览器侧均能加载；本次修掉两处会真正出问题/过时的声明。
