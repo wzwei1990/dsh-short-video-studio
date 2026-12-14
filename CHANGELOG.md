@@ -5,6 +5,19 @@
 
 > 更早版本的完整变更见 [GitHub Releases](https://github.com/fengyungithub/dsh-short-video-studio/releases)（每次打 `v*` tag 自动生成）。
 
+### 1.19.0-fork.27 — 兼容 DSH 0.3.0-rc.1
+
+> DSH 升级到 0.3.0-rc.1 后，插件宿主侧与浏览器侧均能加载；本次修掉两处会真正出问题/过时的声明。
+
+- **修 ask 前自动送达**（`lib/index.js` `deliverPending`）：`ctx.tools.execute` 在 0.3.0 改为收 `ToolBatchInput`（`calls` 数组、`arguments` 为 JSON 字符串），旧单调用形态会抛 TypeError。改为批量形态，并检查 `results[0].result.isError` 以保留失败语义（失败仍记 `params.deliveryError`）。
+- **清单跟随 React 19**：`peerDependencies` 的 react / react-dom 从 `^18.2.0` 改为 `^19.3.1`（DSH 0.2.3-alpha.2 起 Web/Desktop 客户端运行 React 19）。
+- **清理失效 inject**：`dsh.client.inject` 移除 0.3.0-rc.1 已不存在的 `@deepseek-ai/dsh-client-runtime`，仅保留 `@deepseek-ai/dsh-client-ui-conversation`。
+- `scripts/smoke-preask-deliver.mjs` 的假 `ctx.tools.execute` 同步改成新 `calls` 结构。
+
+验证：`node --check lib/index.js`；`smoke-preask-deliver` 53 项、`smoke-manifest` 96 份、`smoke-canvas-home` 90 项、`smoke-tools` 201 项、`smoke-production-gate` 12 项全过。`smoke-config-gate` 有一项（fast + 三视图 → deny）在未改动的 HEAD 上同样失败，属既有问题，与本次无关。
+
+
+
 ### 1.19.0-fork.26 — 删除后台改写输入框的逻辑（指令「消失」的来源）
 
 > fork.23 引入的「重同步 effect」会在你不操作时重写输入框草稿，可能把命令行清掉；这次整段删除，输入框只由「点按钮」这一次写。

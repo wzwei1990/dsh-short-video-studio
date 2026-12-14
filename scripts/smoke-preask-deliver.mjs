@@ -137,10 +137,11 @@ console.log('# deliverPending')
     const calls = []
     const ctx = {
       tools: {
-        execute: async (exec) => {
-          calls.push(exec.arguments.path)
+        execute: async (input) => {
+          // DSH 0.3.0：ToolBatchInput = { calls: [{ type:'tool-call', id, name, arguments: JSON }], agent, signal }
+          calls.push(JSON.parse(input.calls[0].arguments).path)
           if (calls.length === 2) throw new Error('too_large: 超过 20 MiB')
-          return { sent: true }
+          return { results: [{ callId: input.calls[0].id, result: { isError: false, content: [] } }] }
         },
       },
     }
@@ -192,10 +193,10 @@ console.log('# makePreAskDeliverListener')
       workspaceRegistry: { get: () => undefined, list: () => [] },
       tools: {
         get: (name) => (name === 'send_file' && sendVisible ? {} : undefined),
-        execute: async (exec) => {
-          executeCalls.push(exec.arguments.path)
+        execute: async (input) => {
+          executeCalls.push(JSON.parse(input.calls[0].arguments).path)
           if (failNext) { failNext = false; throw new Error('upload failed') }
-          return { sent: true }
+          return { results: [{ callId: input.calls[0].id, result: { isError: false, content: [] } }] }
         },
       },
     }
