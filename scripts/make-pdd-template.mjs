@@ -24,7 +24,7 @@ const SPECS = [
     out: 'minimax-h3-pdd-ref2v',
     capability: 'video.reference2video',
     group: 'minimax-h3-ref2v-pdd',
-    displayName: 'MiniMax H3 参考生成视频 · PDD 蒸馏',
+    displayName: 'MiniMax 参考生成视频 · PDD 蒸馏',
     unetHint: 'ref2va（必须与 Ref2VA 的 PDD 权重配对，节点有指纹守卫）',
     asset: {
       kind: 'other',
@@ -39,7 +39,7 @@ const SPECS = [
     out: 'minimax-h3-pdd-i2v',
     capability: 'video.image2video',
     group: 'minimax-h3-i2v-pdd',
-    displayName: 'MiniMax H3 首末帧生成视频 · PDD 蒸馏',
+    displayName: 'MiniMax 首末帧生成视频 · PDD 蒸馏',
     unetHint: 'fl2va（必须与 FL2VA 的 PDD 权重配对，节点有指纹守卫）',
     asset: {
       kind: 'other',

@@ -9,7 +9,7 @@
  *   · 注入点：`latent_prefix`（前缀，runner 会传 `<canvas>/<sid>/<nodeId>_latent`）与
  *     `latent_frame_count`（**交付**帧数，runner 传 deliveredLength——链式续接镜不是多采 22 帧后的采样长度）；
  *   · **不**把 `OpenH3SaveRefinedLatent` 写进 `requiresNodes`：它是**可选依赖**（runner 在节点包缺失时会把该节点
- *     剔除并告警，balanced 照常出片；`handoff='auto'` 自然退回视频入口）。写进去会让没装 Open-H3 的环境
+ *     剔除并告警，balanced 照常出片；`handoff='auto'` 自然退回视频入口）。写进去会让没装 Open 的环境
  *     整个 balanced 档变「缺节点」——那是误伤。
  *
  * ⚠️ 生成器（make-h3-variants.mjs / make-2k-template.mjs / make-pdd-template.mjs 等）重跑会覆盖这些文件，

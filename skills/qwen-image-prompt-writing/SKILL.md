@@ -1,13 +1,13 @@
 ---
 name: qwen-image-prompt-writing
-description: 把一句简短或含糊的出图需求重写为 Qwen-Image 2.1 能稳定吃下的长描述（官方 PE-T2I 八步骨架），或把含糊的改图需求重写为精确的编辑指令（官方 PE-I2I 属性解耦规范），并裁定画幅、RGBA 透明句柄、图内文字写法与「负向约束的正向改写」。触发词：提示词增强、提示词优化、扩写 prompt、一句话出图、改图指令、prompt 怎么写、qwen 提示词。
+description: 把一句简短或含糊的出图需求重写为 Qwen-Image 能稳定吃下的长描述（官方 PE-T2I 八步骨架），或把含糊的改图需求重写为精确的编辑指令（官方 PE-I2I 属性解耦规范），并裁定画幅、RGBA 透明句柄、图内文字写法与「负向约束的正向改写」。触发词：提示词增强、提示词优化、扩写 prompt、一句话出图、改图指令、prompt 怎么写、qwen 提示词。
 whenToUse: |
   用户要求「增强/优化/扩写提示词」「把这句话写成 prompt」「这需求怎么写出图提示词」，或片型流程里需要为角色卡、场景卡、道具卡、封面海报、i2i 改绘写 prompt 时加载。也可在出图效果不达标（太糊、太素、缺元素、文字错、构图偏）需要重写 prompt 时加载。只管 prompt 的写法，不负责跑片型流程（那些用 story-short-generator / brand-promo-video-generator）。
 ---
 
 # Qwen-Image 提示词增强
 
-一句话需求 → 一段**像在描述已完成的画面**的长英文段落（T2I），或一条**只说改什么、其余全保住**的精确指令（改图）。别名：Qwen-Image 2.1 官方提示词改写器（PE-T2I / PE-I2I）的本地替代。
+一句话需求 → 一段**像在描述已完成的画面**的长英文段落（T2I），或一条**只说改什么、其余全保住**的精确指令（改图）。别名：Qwen-Image 官方提示词改写器（PE-T2I / PE-I2I）的本地替代。
 
 > 规范来源：Qwen 官方 `Qwen-Image-2.1/prompt_rewrite/prompts/system_prompt_{t2i,edit}.txt`（Qwen Research License），本 skill 为本地化适配版，未修改其规则。
 

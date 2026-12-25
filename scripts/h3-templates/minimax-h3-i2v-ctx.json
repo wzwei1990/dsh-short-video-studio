@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 首/末帧串联视频（带声音）",
-  "description": "本地 MiniMax H3 音视频模型，首帧/末帧串联（ImageToVideo），用于同场景续接镜，带音频。★base 用 FL2VA 变体（H3 官方 I2V/T2V 即用这套权重；Ref2VA 是给参考绑定用的另一套，两者不可混用为同一档的默认）；搭配 fl2v 系 4 步 LoRA（544p 训练域，训练 shift 12/3）。★LoRA 与 shift 必须配对：本档 4 步 544p 系 = 12/3；若改挂 768p 系 LoRA（v1.x 768p / 8step 768p）必须同时把 graph 节点 2 的 shift_video 改成 6.0 并把分辨率抬进 768p 训练域，否则不是画质下降而是结构性崩坏。（链式续接：继承上一镜尾部画面与音频）",
+  "displayName": "MiniMax 首/末帧串联视频（带声音）",
+  "description": "本地 MiniMax 音视频模型，首帧/末帧串联（ImageToVideo），用于同场景续接镜，带音频。★base 用 FL2VA 变体（H3 官方 I2V/T2V 即用这套权重；Ref2VA 是给参考绑定用的另一套，两者不可混用为同一档的默认）；搭配 fl2v 系 4 步 LoRA（544p 训练域，训练 shift 12/3）。★LoRA 与 shift 必须配对：本档 4 步 544p 系 = 12/3；若改挂 768p 系 LoRA（v1.x 768p / 8step 768p）必须同时把 graph 节点 2 的 shift_video 改成 6.0 并把分辨率抬进 768p 训练域，否则不是画质下降而是结构性崩坏。（链式续接：继承上一镜尾部画面与音频）",
   "output": {
     "mediaType": "video",
     "hasAudio": true

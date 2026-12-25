@@ -7,7 +7,7 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考绑定 · 8 步平衡档（lightx2v 8-step 768p）",
+  "displayName": "MiniMax 参考绑定 · 8 步平衡档（lightx2v 8-step 768p）",
   "description": "H3 参考绑定，8 步蒸馏 LoRA（768p 训练域）。★硬约束：本档 shift 必须是 6/3（768p 系 LoRA 的训练 shift）；fast 档那支 4 步 544p 系 LoRA 必须配 12/3，两者不可互换——错配不是画质下降而是结构性崩坏。★分辨率必须贴 768p 训练域（longSide 1344），不要降到 832 复用 fast 档尺寸。采样器按蒸馏 LoRA 参考实现用 euler + simple。带原生音视频。",
   "output": {
     "mediaType": "video",

@@ -1,14 +1,14 @@
-// scripts/experiment-solvae-ab.mjs — Pika ctx + Sol-Attn 的 VAE 对照实验（H3 int8 VAE vs Sol-H3-VAE）。
+// scripts/experiment-solvae-ab.mjs — Pika ctx + Sol-Attn 的 VAE 对照实验（H3 int8 VAE vs Sol-VAE）。
 //
 // 目的：工作流其余部分完全不变（Pika 6 步适配器 + 原生 BlockSparseAttention(sol-attn) + 链式续接），
-// 只把 VAEDecode 的解码器换成 Sol-H3-VAE（24 层蒸馏非因果解码器），量解码阶段与单镜总耗时的差。
+// 只把 VAEDecode 的解码器换成 Sol-VAE（24 层蒸馏非因果解码器），量解码阶段与单镜总耗时的差。
 //
 // 两臂来自两份清单：
 //   A: workflows/minimax-h3-ref2v-ctx-balanced-pika-solattn.json      （VAEDecode → 原 H3 视频 VAE）
-//   B: workflows/minimax-h3-ref2v-ctx-balanced-pika-solattn-solvae.json（VAEDecode → Sol-H3-VAE）
+//   B: workflows/minimax-h3-ref2v-ctx-balanced-pika-solattn-solvae.json（VAEDecode → Sol-VAE）
 // 脚本会先断言两臂图**只差**一个 VAELoader 节点（4b）与 11.vae 的指向，否则直接报错，避免"假 A/B"。
 //
-// 前置：ComfyUI >= v0.44.0（PR #17411 才认识 Sol-H3-VAE 权重）+ models/vae/sol_h3_vae.safetensors。
+// 前置：ComfyUI >= v0.44.0（PR #17411 才认识 Sol-VAE 权重）+ models/vae/sol_h3_vae.safetensors。
 //
 // 用法：
 //   node scripts/experiment-solvae-ab.mjs --dry
@@ -198,7 +198,7 @@ async function main() {
   if (stable(strip(arms.sol.graph)) !== stable(arms.int8.graph)) {
     throw new Error('两臂除 Sol VAE 解码器外还有别的差异（A/B 不成立）')
   }
-  console.log('[solvae-ab] 图校验通过：唯一差异 = [4b] VAELoader(Sol-H3-VAE) + 11.vae 改指')
+  console.log('[solvae-ab] 图校验通过：唯一差异 = [4b] VAELoader(Sol-VAE) + 11.vae 改指')
 
   if (DRY) {
     writeFileSync(resolve(OUT, `${TAG}-graphs.json`), JSON.stringify({ int8: arms.int8.graph, sol: arms.sol.graph }, null, 2))
@@ -260,7 +260,7 @@ async function main() {
   const fmt = (s) => (s ? `${s.median}s（min ${s.min} / max ${s.max} / sd ${s.sd}，n=${s.n}）` : '—')
   console.log('\n===== VAE A/B 结果（内部 execution 耗时，含采样） =====')
   console.log('  A 原版 H3 VAE :', fmt(sA))
-  console.log('  B Sol-H3-VAE  :', fmt(sB))
+  console.log('  B Sol-VAE  :', fmt(sB))
   console.log(`  提速          : ${ratio ?? '—'}×（节省 ${savePct ?? '—'}%）`)
   console.log('  逐次          : A', sA?.values, '| B', sB?.values)
   console.log('  结果 JSON     :', outJson)

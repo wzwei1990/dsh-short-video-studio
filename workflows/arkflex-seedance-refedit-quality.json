@@ -5,8 +5,8 @@
   "runner": "comfyui",
   "tier": "quality",
   "group": "arkflex-seedance-edit",
-  "displayName": "Seedance 2.6 Flash · 视频编辑（参考图替换人物 / 去水印，1080p）",
-  "description": "ArkFlex ArkVideo（profile=standard，model=doubao-seedance-2-6-flash-261215，mode=视频编辑 / edit）。源视频由 Studio 上传到 ComfyUI input，注入 ArkFlex ArkVideo.ref_video_path → 节点内部经 OpenList 上传百度网盘换签名直链；参考人物图经 LoadImage → ref_image1..3。节点自动发送 omni_reference_task_type=edit、ratio=adaptive、duration=-1、watermark=false。",
+  "displayName": "方舟 Seedance · 视频编辑（参考图替换人物 / 去水印，1080p）",
+  "description": "ArkFlex ArkVideo（profile=standard，默认模型由 ArkFlex 设置决定，mode=视频编辑 / edit）。源视频由 Studio 上传到 ComfyUI input，注入 ArkFlex ArkVideo.ref_video_path → 节点内部经 OpenList 上传百度网盘换签名直链；参考人物图经 LoadImage → ref_image1..3。节点自动发送 omni_reference_task_type=edit、ratio=adaptive、duration=-1、watermark=false。",
   "requiresNodes": [
     "ArkVideo",
     "SaveVideo",
@@ -110,7 +110,7 @@
     "minSeconds": 4,
     "maxSeconds": 30
   },
-  "note": "Seedance 2.6 视频编辑：待编辑视频 4–30 秒；ratio 必须 adaptive、duration 必须 -1；输出自动保持源视频宽高比与时长。源视频走 ref_video_path → ArkFlex OpenList；参考人物图走 ref_image1..3。watermark=false，并在提示词中要求去掉源片水印。",
+  "note": "Seedance 视频编辑：待编辑视频 4–30 秒；ratio 必须 adaptive、duration 必须 -1；输出自动保持源视频宽高比与时长。源视频走 ref_video_path → ArkFlex OpenList；参考人物图走 ref_image1..3。watermark=false，并在提示词中要求去掉源片水印。",
   "priority": 10,
   "graph": {
     "1": {
@@ -118,7 +118,7 @@
       "inputs": {
         "profile": "standard",
         "prompt": "",
-        "model": "doubao-seedance-2-6-flash-261215",
+        "model": "跟随插件设置 / auto",
         "mode": "视频编辑 / edit",
         "resolution": "1080p",
         "ratio": "adaptive",

@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 首末帧·链式续接（Pika lite 4 步 768p + Sol-Attn + Sol-H3-VAE）",
-  "description": "i2v 的 Pika lite 全加速版：4 步自拟 sigma（1.0/0.948025/0.8/0.452381/0.0）+ 768p（1344x768）+ 原生 BlockSparseAttention(sol-attn, tau 1.0) + Sol-H3-VAE 解码 + 链式续接。与 r2v 的 pika-lite-solattn-solvae 同配方。",
+  "displayName": "MiniMax 首末帧·链式续接（Pika lite 4 步 768p + Sol-Attn + Sol-VAE）",
+  "description": "i2v 的 Pika lite 全加速版：4 步自拟 sigma（1.0/0.948025/0.8/0.452381/0.0）+ 768p（1344x768）+ 原生 BlockSparseAttention(sol-attn, tau 1.0) + Sol-VAE 解码 + 链式续接。与 r2v 的 pika-lite-solattn-solvae 同配方。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -43,13 +43,13 @@
       "kind": "lora",
       "default": "pika_h3_flex_fl2va_v1_bf16.safetensors",
       "env": "DSH_SVS_H3_LORA_FL_PIKA",
-      "label": "Pika H3 Flex 6 步适配器（fl2va, bf16, strength 1.0）"
+      "label": "Pika Flex 6 步适配器（fl2va, bf16, strength 1.0）"
     },
     "vae_decode": {
       "kind": "vae",
       "default": "sol_h3_vae.safetensors",
       "env": "DSH_SVS_H3_SOL_VAE",
-      "label": "Sol-H3-VAE（蒸馏非因果解码器，仅解码）"
+      "label": "Sol-VAE（蒸馏非因果解码器，仅解码）"
     }
   },
   "graph": {
@@ -484,7 +484,7 @@
   "group": "minimax-h3-i2v-ctx",
   "tier": "balanced",
   "estSeconds": 62,
-  "note": "Pika lite 全加速（i2v 版）：4 步自拟 sigma + 768p（1344x768）+ Sol-Attn + Sol-H3-VAE + 链式续接。冒烟实测（本机 80GB / 124f，first_frame 起镜）：62.0s（r2v 同名变体 54.4s，差值是首帧条件编码）。",
+  "note": "Pika lite 全加速（i2v 版）：4 步自拟 sigma + 768p（1344x768）+ Sol-Attn + Sol-VAE + 链式续接。冒烟实测（本机 80GB / 124f，first_frame 起镜）：62.0s（r2v 同名变体 54.4s，差值是首帧条件编码）。",
   "priority": -60,
   "accel": "solattn",
   "requiresNodes": [

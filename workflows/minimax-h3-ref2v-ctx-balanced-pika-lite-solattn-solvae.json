@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考视频·链式续接（Pika lite 4 步 768p + Sol-Attn + Sol-H3-VAE）",
-  "description": "Pika lite 的完全加速版：4 步 768p + BlockSparseAttention(sol-attn) + Sol-H3-VAE 解码。",
+  "displayName": "MiniMax 参考视频·链式续接（Pika lite 4 步 768p + Sol-Attn + Sol-VAE）",
+  "description": "Pika lite 的完全加速版：4 步 768p + BlockSparseAttention(sol-attn) + Sol-VAE 解码。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -43,13 +43,13 @@
       "kind": "lora",
       "default": "pika_h3_flex_ref2va_v1_bf16.safetensors",
       "env": "DSH_SVS_H3_LORA_PIKA",
-      "label": "Pika H3 Flex 6 步适配器（ref2va, bf16, strength 1.0）"
+      "label": "Pika Flex 6 步适配器（ref2va, bf16, strength 1.0）"
     },
     "vae_decode": {
       "kind": "vae",
       "default": "sol_h3_vae.safetensors",
       "env": "DSH_SVS_H3_SOL_VAE",
-      "label": "Sol-H3-VAE（蒸馏非因果解码器，仅解码）"
+      "label": "Sol-VAE（蒸馏非因果解码器，仅解码）"
     }
   },
   "graph": {
@@ -470,6 +470,6 @@
   "group": "minimax-h3-ref2v-ctx",
   "tier": "balanced",
   "estSeconds": 54,
-  "note": "Pika lite 全加速（保留版本）：4 步自拟 sigma + 768p（1344x768）+ 原生 BlockSparseAttention(sol-attn, tau 1.0) + Sol-H3-VAE 解码；链式续接。实测（本机 80GB / 124f）：整镜 54.3s，对照官方 6 步 Pika 116.7s（2.15x）；其中 4 步基线 82.5s、加 Sol-Attn 58.4s、Sol-H3-VAE 再省 ~4.1s。",
+  "note": "Pika lite 全加速（保留版本）：4 步自拟 sigma + 768p（1344x768）+ 原生 BlockSparseAttention(sol-attn, tau 1.0) + Sol-VAE 解码；链式续接。实测（本机 80GB / 124f）：整镜 54.3s，对照官方 6 步 Pika 116.7s（2.15x）；其中 4 步基线 82.5s、加 Sol-Attn 58.4s、Sol-VAE 再省 ~4.1s。",
   "priority": -60
 }

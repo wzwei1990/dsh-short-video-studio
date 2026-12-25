@@ -26,7 +26,7 @@ const SOL = {
 
 const m = JSON.parse(readFileSync(BASE, 'utf8'))
 m.id = 'open-h3-regenerate-2k-solattn'
-m.displayName = 'MiniMax H3 视频重生成（Open-H3 · Sol-Attn · 2K/1080p）'
+m.displayName = 'MiniMax 视频重生成（Open · Sol-Attn · 2K/1080p）'
 m.description =
   '与 open-h3-regenerate-2k 逐字相同，只把原生 BlockSparseAttention（sol-attn）插在合并 LoRA 之后。' +
   '实测（本机 80GB，124 帧 2K）：3 步采样 506.2s → 176.9s（2.86×），整轮 549.7s → 220.2s（2.50×）；' +

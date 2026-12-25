@@ -8,7 +8,7 @@
  * 默认输出目录因此**不是** workflows/（那里的文件是产物，手写会被生成器覆盖）。
  *
  * 接线（与上游 README 一致）：
- *   UNETLoader -> [LoRA] -> MiniMaxH3SigmaShift -> Sol-Attn MiniMax H3 -+-> BasicGuider
+ *   UNETLoader -> [LoRA] -> MiniMaxH3SigmaShift -> Sol-Attn MiniMax -+-> BasicGuider
  *                                                                     +-> BasicScheduler
  * 即：在 SigmaShift 之后插入 Sol-Attn 节点，并把**所有**引用 ["2",0] 的节点改指新节点。
  *
@@ -28,7 +28,7 @@ import { validateManifest, buildGraphFromManifest } from '../lib/manifest.js'
 const ROOT = resolve(import.meta.dirname, '..')
 const SIGMA_NODE = '2'          // MiniMaxH3SigmaShift（所有 H3 清单里模型链的汇聚点）
 const SOL_NODE = '2a'           // 插入的 Sol-Attn 节点 id
-const SOL_CLASS = 'SolAttnMiniMaxH3'   // 注意：注册名是 SolAttnMiniMaxH3（README 里的 "Sol-Attn MiniMax H3" 是 UI 显示名）
+const SOL_CLASS = 'SolAttnMiniMaxH3'   // 注意：注册名是 SolAttnMiniMaxH3（README 里的 "Sol-Attn MiniMax" 是 UI 显示名）
 const SOL_PRIORITY = 0          // 不再用于「不被选为默认」（改由 accel 标注 + 无加速优先保证）
 
 // ---- 参数 ----
@@ -116,7 +116,7 @@ for (const srcPath of sources) {
   v.id = newId
   v.displayName = `${src.displayName || src.id} · Sol-Attn 加速`
   v.priority = solPriority
-  v.description = `[加速工作流 · 需自装自定义节点 cicalooo/ComfyUI-SolAttn-Ampere] 在 MiniMaxH3SigmaShift 之后插入 Sol-Attn MiniMax H3 块稀疏注意力（Ampere/sm_80+，torch>=2.5，纯 torch.compile(flex_attention)），tau=${tau}。不装节点会报 node type not found；"不被选为隐式默认"由 accel 标注 + 同档排序（非加速优先）保证，priority 不再承担该职责。原清单说明：${src.description || ''}`.slice(0, 900)
+  v.description = `[加速工作流 · 需自装自定义节点 cicalooo/ComfyUI-SolAttn-Ampere] 在 MiniMaxH3SigmaShift 之后插入 Sol-Attn MiniMax 块稀疏注意力（Ampere/sm_80+，torch>=2.5，纯 torch.compile(flex_attention)），tau=${tau}。不装节点会报 node type not found；"不被选为隐式默认"由 accel 标注 + 同档排序（非加速优先）保证，priority 不再承担该职责。原清单说明：${src.description || ''}`.slice(0, 900)
 
   // 3) 校验：清单合法 + 编译出的图里接线正确、无残留哨兵
   const check = validateManifest(v, newId)

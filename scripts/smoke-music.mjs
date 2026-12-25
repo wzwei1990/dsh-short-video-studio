@@ -1,5 +1,5 @@
 /**
- * scripts/smoke-music.mjs — BGM（audio.music / MiniMax Music 3）冒烟测试（不跑 GPU）。
+ * scripts/smoke-music.mjs — BGM（audio.music / MiniMax Music）冒烟测试（不跑 GPU）。
  *
  * 覆盖：
  *  1) 清单可加载、能力/产物类型正确、未分档；

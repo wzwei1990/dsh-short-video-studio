@@ -1,5 +1,5 @@
 // scripts/experiment-solvae-node-timing.mjs — 用 ComfyUI WebSocket 事件量「每节点耗时」，
-// 精确对比 Pika ctx + Sol-Attn 两种解码器（H3 int8 VAE vs Sol-H3-VAE）的 VAEDecode 耗时。
+// 精确对比 Pika ctx + Sol-Attn 两种解码器（H3 int8 VAE vs Sol-VAE）的 VAEDecode 耗时。
 //
 // 为什么不用总耗时：两臂采样子图完全相同（同 seed / 同 prompt / 同 LoRA），
 // ComfyUI 会命中采样缓存，总耗时只剩解码差，噪声比信号大；
@@ -206,7 +206,7 @@ async function main() {
   const fmt = (s) => (s ? `${s.median}s（min ${s.min} / max ${s.max}，n=${s.n}）` : '—')
   console.log('\n===== VAEDecode 节点耗时 =====')
   console.log('  A 原版 H3 VAE（int8）:', fmt(decA))
-  console.log('  B Sol-H3-VAE        :', fmt(decB))
+  console.log('  B Sol-VAE        :', fmt(decB))
   console.log('  解码提速            :', ratio ? `${ratio}×（节省 ${((1 - decB.median / decA.median) * 100).toFixed(1)}%）` : '—')
   console.log('  VAELoader 耗时      : A', fmt(loadA), '| B', fmt(loadB))
   console.log('  结果 JSON           :', outJson)

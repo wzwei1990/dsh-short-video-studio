@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 阿里云函数计算（FC 3.0）跑 MiniMax H3 balanced 档的成本模型。
+ * 阿里云函数计算（FC 3.0）跑 MiniMax balanced 档的成本模型。
  *
  * 用法：
  *   node scripts/fc-cost-model.mjs                 # 默认口径（90s 正片 / 18 镜 / 重渲 1.4）

@@ -7,7 +7,7 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 首末帧生成视频（8 步平衡档）",
+  "displayName": "MiniMax 首末帧生成视频（8 步平衡档）",
   "description": "i2v 平衡档模板：fl2va base + fl2v 8 步 768p LoRA，shift 6/3 + euler + longSide 1344。",
   "output": {
     "mediaType": "video",

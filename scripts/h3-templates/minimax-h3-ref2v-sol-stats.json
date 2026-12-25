@@ -3,7 +3,7 @@
   "version": 1,
   "capability": "video.reference2video",
   "runner": "comfyui",
-  "displayName": "MiniMax H3 Sol-Attn 统计诊断（内部）",
+  "displayName": "MiniMax Sol-Attn 统计诊断（内部）",
   "description": "内部诊断清单：跑 Sol 时输出 sol_attn/skipped_early 统计，用于验证加速是否真的生效。不参与档位解析、不出现在 UI 与技能选项里（只能显式 workflow= 调用）。由 scripts/make-h3-variants.mjs 的同族清单派生。",
   "output": {
     "mediaType": "video",

@@ -28,33 +28,33 @@ const TEMPLATE_DIR = join(__dirname, 'h3-templates')
 const OUT_DIR = join(ROOT, 'workflows')
 const DRY = process.argv.includes('--dry')
 
-const GROUP_REF2V = { id: 'minimax-h3-ref2v', displayName: 'MiniMax H3 参考生成视频', capability: 'video.reference2video' }
-const GROUP_I2V = { id: 'minimax-h3-i2v', displayName: 'MiniMax H3 首末帧生成视频', capability: 'video.image2video' }
+const GROUP_REF2V = { id: 'minimax-h3-ref2v', displayName: 'MiniMax 参考生成视频', capability: 'video.reference2video' }
+const GROUP_I2V = { id: 'minimax-h3-i2v', displayName: 'MiniMax 首末帧生成视频', capability: 'video.image2video' }
 // 链式续接家族（R3，见 docs/shot-chain-continuity.md）：**同能力**的第三组实现。
 // 与其它组的区别只在于「上一镜从哪来」——它消费上一镜的服务端 latent，画面逐帧钉住上一镜结尾、
 // 音频从接缝继续，专治同场景续接镜的跳变。跨场景/首镜请用普通组（未声明 chain 的实现）。
 // priority 全为负 = **永不做隐式默认**：只有显式 workflow= 或带 continuity_from 的请求才会选到它，
 // 免得默认档位悄悄把一个需要上一镜的实现当成普通参考生成。
-const GROUP_REF2V_CTX = { id: 'minimax-h3-ref2v-ctx', displayName: 'MiniMax H3 参考视频·链式续接', capability: 'video.reference2video' }
+const GROUP_REF2V_CTX = { id: 'minimax-h3-ref2v-ctx', displayName: 'MiniMax 参考视频·链式续接', capability: 'video.reference2video' }
 // i2v 版链式续接（2026-09 补齐）：模板由普通的 i2v 模板 + r2v-ctx 的 Motion Context 节点派生
 // （scripts/make-h3-ctx-templates.mjs）。首帧/末帧锚定与"继承上一镜尾部"因此可以同时用——
 // 转场镜（首末帧双端锚定）与锚点式重渲（改中段）从此也能参与续接链，不再因"i2v 没有链式 latent"而断链。
-const GROUP_I2V_CTX = { id: 'minimax-h3-i2v-ctx', displayName: 'MiniMax H3 首末帧·链式续接', capability: 'video.image2video' }
+const GROUP_I2V_CTX = { id: 'minimax-h3-i2v-ctx', displayName: 'MiniMax 首末帧·链式续接', capability: 'video.image2video' }
 // 两阶段潜空间放大（2026 引入，方案 B）：**开源版 H3 原生上限就是 768p**（1344×768），
 // 往更高尺寸直接采样会出复制/克隆伪影，所以「提分辨率」只能靠二遍：
 // 首遍 896×512 解运动/构图/声音 → 视频 latent 放大 1.5× → 二遍低噪声（denoise 0.35）重建细节。
 // 倍率与首遍尺寸写在模板的 resolutionLock + 图内 scale_by 上，**图分辨率被锁死**
 // （显式 width/height 与画布比例都不生效，runner 会发警告如实说明）。
 // priority 为负 = 不做隐式默认：它比普通 quality 贵，必须是用户显式选中的策略。
-const GROUP_REF2V_HIRES = { id: 'minimax-h3-ref2v-hires', displayName: 'MiniMax H3 参考生成视频·两阶段放大', capability: 'video.reference2video' }
-const GROUP_I2V_HIRES = { id: 'minimax-h3-i2v-hires', displayName: 'MiniMax H3 首末帧生成视频·两阶段放大', capability: 'video.image2video' }
+const GROUP_REF2V_HIRES = { id: 'minimax-h3-ref2v-hires', displayName: 'MiniMax 参考生成视频·两阶段放大', capability: 'video.reference2video' }
+const GROUP_I2V_HIRES = { id: 'minimax-h3-i2v-hires', displayName: 'MiniMax 首末帧生成视频·两阶段放大', capability: 'video.image2video' }
 // 学习式潜空间放大（>2K）：与 hires 的差别只在「用哪种放大器」——
 // hires 是**插值**（保结构、不造细节，所以交付仍卡在原生 768p）；
 // 这一族用**学习式 3D 放大器**（latent 空间真重建，×2），交付 2688×1536，超过模型原生上限。
 // 首遍锁在原生 1344×768（不降分辨率：放大器要吃的就是一张干净的原生 latent）。
 // priority 为负 = 不做隐式默认：它比普通 quality 贵得多，必须由用户显式选中。
-const GROUP_REF2V_2K = { id: 'minimax-h3-ref2v-ctx-2k', displayName: 'MiniMax H3 参考视频·链式续接 + 学习式放大（>2K）', capability: 'video.reference2video' }
-const GROUP_I2V_2K = { id: 'minimax-h3-i2v-ctx-2k', displayName: 'MiniMax H3 首末帧·链式续接 + 学习式放大（>2K）', capability: 'video.image2video' }
+const GROUP_REF2V_2K = { id: 'minimax-h3-ref2v-ctx-2k', displayName: 'MiniMax 参考视频·链式续接 + 学习式放大（>2K）', capability: 'video.reference2video' }
+const GROUP_I2V_2K = { id: 'minimax-h3-i2v-ctx-2k', displayName: 'MiniMax 首末帧·链式续接 + 学习式放大（>2K）', capability: 'video.image2video' }
 // PDD 不单列策略组：它就是**四个普通清单**（…-balanced-pdd / …-balanced-pdd-sol），
 // 归在与其它实现同一个家族组里，由用户自己在配置页「新增策略」时组合、命名。
 // 策略由用户命名 ⇒ 注册表不再自动投影出「（PDD 蒸馏）」之类的条目。
@@ -87,15 +87,15 @@ const VARIANTS = [
   // 实测 ref2v：184.7s → 137.3s（1.35×），细节量从"高于 20 步成片档"回落到"与成片档持平"。
   { out: 'minimax-h3-ref2v-balanced-pdd-sol', group: GROUP_REF2V, tier: 'balanced', accel: 'sol', accelOf: 'minimax-h3-ref2v-balanced-pdd', priority: -30, deprecated: '第三方 Sol-Attn 在 ComfyUI 0.35+（cudaMallocAsync）上会在 cuMemFreeAsync 处 abort 并带崩整机（docs/minimax-h3-acceleration-lora.md §9.10；2026-10-20 在 0.42.1 上再次复现），改用原生 BlockSparseAttention 清单（minimax-h3-ref2v-ctx-balanced-pdd-solattn / i2v 同名）。', template: 'minimax-h3-pdd-ref2v-sol.json', mode: 'balanced', estSeconds: 137, note: 'PDD + Sol-Attn（tau 1.2）· 实测 137.3s（对 PDD 单独 1.35×；细节量仍与 20 步成片档持平）' },
   { out: 'minimax-h3-i2v-balanced-pdd-sol', group: GROUP_I2V, tier: 'balanced', accel: 'sol', accelOf: 'minimax-h3-i2v-balanced-pdd', priority: -30, deprecated: '第三方 Sol-Attn 在 ComfyUI 0.35+（cudaMallocAsync）上会在 cuMemFreeAsync 处 abort 并带崩整机（docs/minimax-h3-acceleration-lora.md §9.10；2026-10-20 在 0.42.1 上再次复现），改用原生 BlockSparseAttention 清单（minimax-h3-ref2v-ctx-balanced-pdd-solattn / i2v 同名）。', template: 'minimax-h3-pdd-i2v-sol.json', mode: 'balanced', estSeconds: 134, note: 'PDD + Sol-Attn（tau 1.2）· 实测 134.1s（对 PDD 单独 1.33×）' },
-  // Pika H3 Flex（2026-11 引入）：MiniMax H3 的 6 步蒸馏后训练版，两个 LoRA 适配器跑在同一批 base 上。
+  // Pika Flex（2026-11 引入）：MiniMax 的 6 步蒸馏后训练版，两个 LoRA 适配器跑在同一批 base 上。
   // 采样配方固定：lcm + ManualSigmas（7 个 sigma=6 步）+ BasicGuider + strength 1.0；
   // **不接 SigmaShift、不叠 turbo/Lightning LoRA**（Pika 官方明确会破坏输出）⇒ 与现有 balanced 是互斥选择。
   // priority -40：同 PDD 一样不做隐式默认，由用户在设置页策略里挑；跑完 A/B 再决定是否提为默认。
-  { out: 'minimax-h3-ref2v-balanced-pika', group: GROUP_REF2V, tier: 'balanced', priority: -40, template: 'minimax-h3-pika-ref2v.json', mode: 'balanced', estSeconds: 136, note: 'Pika H3 Flex 6 步（lcm + 固定 sigma，无 SigmaShift）· 1344×768 · 实测 135.9/136.1s（对 8 步 178.8s 为 1.31×）' },
+  { out: 'minimax-h3-ref2v-balanced-pika', group: GROUP_REF2V, tier: 'balanced', priority: -40, template: 'minimax-h3-pika-ref2v.json', mode: 'balanced', estSeconds: 136, note: 'Pika Flex 6 步（lcm + 固定 sigma，无 SigmaShift）· 1344×768 · 实测 135.9/136.1s（对 8 步 178.8s 为 1.31×）' },
   { out: 'minimax-h3-ref2v-ctx-balanced-pika', group: GROUP_REF2V_CTX, tier: 'balanced', priority: -100, template: 'minimax-h3-pika-ref2v-ctx.json', mode: 'balanced', estSeconds: 140, note: '链式续接 · Pika 6 步 · 实测起链 126.6s / 续接 163.1s（接缝 PSNR 31.0 dB）· 采样多 22 帧后裁掉' },
   { out: 'minimax-h3-ref2v-ctx-balanced-pika-solattn', group: GROUP_REF2V_CTX, tier: 'balanced', accel: 'solattn', accelOf: 'minimax-h3-ref2v-ctx-balanced-pika', priority: -55, template: 'minimax-h3-pika-ref2v-ctx-solattn.json', mode: 'balanced', estSeconds: 84, note: '链式续接 · Pika 6 步 + 原生 BlockSparseAttention(sol-attn, tau 1.0) · 实测 84.4s（对 Pika 6 步 1.5×，对 8 步 2.1×）· 帧锐度 44.6 vs 50.0（−11%）' },
   // i2v（FL2VA）版：与 ref2v 同构，只是条件节点是 MiniMaxH3ImageToVideo、base/LoRA 走 fl2va。
-  { out: 'minimax-h3-i2v-balanced-pika', group: GROUP_I2V, tier: 'balanced', priority: -40, template: 'minimax-h3-pika-i2v.json', mode: 'balanced', estSeconds: 132, note: 'Pika H3 Flex 6 步（FL2VA）· lcm + 固定 sigma · 实测 132.2s（对 8 步 173.6s 为 1.31×）' },
+  { out: 'minimax-h3-i2v-balanced-pika', group: GROUP_I2V, tier: 'balanced', priority: -40, template: 'minimax-h3-pika-i2v.json', mode: 'balanced', estSeconds: 132, note: 'Pika Flex 6 步（FL2VA）· lcm + 固定 sigma · 实测 132.2s（对 8 步 173.6s 为 1.31×）' },
   { out: 'minimax-h3-i2v-ctx-balanced-pika', group: GROUP_I2V_CTX, tier: 'balanced', priority: -100, template: 'minimax-h3-pika-i2v-ctx.json', mode: 'balanced', estSeconds: 134, note: 'i2v 链式续接 · Pika 6 步 · 首帧锚点被 head 取代、末帧锚点保留 · 实测 134.3s' },
   { out: 'minimax-h3-i2v-ctx-balanced-pika-solattn', group: GROUP_I2V_CTX, tier: 'balanced', accel: 'solattn', accelOf: 'minimax-h3-i2v-ctx-balanced-pika', priority: -55, template: 'minimax-h3-pika-i2v-ctx-solattn.json', mode: 'balanced', estSeconds: 91, note: 'i2v 链式续接 · Pika 6 步 + 原生 BlockSparseAttention(sol-attn, tau 1.0) · 实测 90.9s（锐度 69.8 vs 66.9，未掉）' },
   // 链式续接（R3）：与上面同档同模型，只是把「上一镜」接进来。
@@ -169,7 +169,7 @@ const INTERNAL_VARIANTS = [
   {
     out: 'minimax-h3-ref2v-sol-stats',
     template: 'minimax-h3-ref2v-sol-stats.json',
-    displayName: 'MiniMax H3 Sol-Attn 统计诊断（内部）',
+    displayName: 'MiniMax Sol-Attn 统计诊断（内部）',
     note: '内部诊断：跑 Sol 时输出 sol_attn/skipped_early 统计，用于验证加速是否真的生效。',
     requiresNodes: ['SolAttnMiniMaxH3', 'SolAttnStats'],
   },

@@ -7,7 +7,7 @@ whenToUse: |
 
 # 图片生成（image-generate）
 
-最简单的图片生成流程：解析任务消息里的字段，调用 ComfyUI 图片工具出图，产物落画布并回报结果。支持**文生图（t2i）**与**参考图生图（i2i，FLUX.2 ReferenceLatent 改绘）**。
+最简单的图片生成流程：解析任务消息里的字段，调用 ComfyUI 图片工具出图，产物落画布并回报结果。支持**文生图（t2i）**与**参考图生图（i2i，FLUX ReferenceLatent 改绘）**。
 
 ## 工具映射（本插件工具，已注册）
 

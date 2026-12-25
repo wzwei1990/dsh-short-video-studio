@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考生成视频（Pika 4 步 fast + Sol-H3-VAE 实验）",
-  "description": "实验清单：r2v 的 Pika 4 步 fast 变体，解码器换 Sol-H3-VAE（24 层蒸馏非因果）。需要 ComfyUI >= v0.44.0 与 models/vae/sol_h3_vae.safetensors；编码仍走原 H3 视频 VAE。",
+  "displayName": "MiniMax 参考生成视频（Pika 4 步 fast + Sol-VAE 实验）",
+  "description": "实验清单：r2v 的 Pika 4 步 fast 变体，解码器换 Sol-VAE（24 层蒸馏非因果）。需要 ComfyUI >= v0.44.0 与 models/vae/sol_h3_vae.safetensors；编码仍走原 视频 VAE。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -43,13 +43,13 @@
       "kind": "lora",
       "default": "pika_h3_flex_ref2va_v1_bf16.safetensors",
       "env": "DSH_SVS_H3_LORA_PIKA",
-      "label": "Pika H3 Flex 6 步适配器（ref2va, bf16, strength 1.0）"
+      "label": "Pika Flex 6 步适配器（ref2va, bf16, strength 1.0）"
     },
     "vae_decode": {
       "kind": "vae",
       "default": "sol_h3_vae.safetensors",
       "env": "DSH_SVS_H3_SOL_VAE",
-      "label": "Sol-H3-VAE（蒸馏非因果解码器，仅解码）"
+      "label": "Sol-VAE（蒸馏非因果解码器，仅解码）"
     }
   },
   "graph": {
@@ -341,6 +341,6 @@
   "group": "minimax-h3-ref2v",
   "tier": "fast",
   "estSeconds": 18,
-  "note": "r2v · Pika 4 步 fast（自拟 sigma）+ Sol-H3-VAE 解码 + BlockSparseAttention。实测：VAEDecode 4.13s→2.23s（1.85x），整镜 19.2s→17.9s。",
+  "note": "r2v · Pika 4 步 fast（自拟 sigma）+ Sol-VAE 解码 + BlockSparseAttention。实测：VAEDecode 4.13s→2.23s（1.85x），整镜 19.2s→17.9s。",
   "priority": -55
 }

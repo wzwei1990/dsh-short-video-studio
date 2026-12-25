@@ -5,8 +5,8 @@
   "tier": "quality",
   "group": "minimax-h3-regenerate",
   "internal": true,
-  "displayName": "MiniMax H3 重生成（latent 交接版 · 2K/1080p）",
-  "description": "B 方案：直接从上游存下的 H3 原生 latent 重生成到目标网格——没有 mp4 解码、没有 VAE 重编码。第二段作业专用（上游清单需用 OpenH3SaveRefinedLatent 存 latent）。",
+  "displayName": "MiniMax 重生成（latent 交接版 · 2K/1080p）",
+  "description": "B 方案：直接从上游存下的 原生 latent 重生成到目标网格——没有 mp4 解码、没有 VAE 重编码。第二段作业专用（上游清单需用 OpenSaveRefinedLatent 存 latent）。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -28,7 +28,7 @@
       "kind": "vae",
       "default": "sol_h3_vae.safetensors",
       "env": "DSH_SVS_H3_SOL_VAE",
-      "label": "Sol-H3-VAE / StreamRender-H3 快解码器（解码）"
+      "label": "Sol-VAE / StreamRender-H3 快解码器（解码）"
     },
     "latent_upscaler": {
       "kind": "other",
@@ -40,7 +40,7 @@
       "kind": "lora",
       "default": "open_h3_regenerate_2k_lora.safetensors",
       "env": "DSH_SVS_OPEN_H3_LORA",
-      "label": "Open-H3 合并 LoRA（refiner + LightX2V FL2VA Turbo + LMS Sharp）"
+      "label": "Open 合并 LoRA（refiner + LightX2V FL2VA Turbo + LMS Sharp）"
     },
     "sharp_curves": {
       "kind": "lora",
@@ -110,8 +110,8 @@
         "lora_name": "$assets.regenerate_lora",
         "curve_name": "$assets.sharp_curves",
         "curve_table": "$assets.curve_table",
-        "strength": 1.0,
-        "curve_strength": 1.0,
+        "strength": 1,
+        "curve_strength": 1,
         "lora_dtype": "bf16"
       }
     },
@@ -137,7 +137,7 @@
       "class_type": "OpenH3RegenSigmas",
       "inputs": {
         "steps": 3,
-        "start_sigma": 0.0
+        "start_sigma": 0
       }
     },
     "10": {
@@ -238,7 +238,7 @@
           "16",
           1
         ],
-        "fps": 24.0
+        "fps": 24
       }
     },
     "18": {
@@ -304,7 +304,7 @@
         "node": "9",
         "field": "start_sigma"
       },
-      "default": 0.0
+      "default": 0
     },
     "prefix": {
       "inject": "scalar",

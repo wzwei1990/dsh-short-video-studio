@@ -27,7 +27,7 @@
  *      跟着首遍走 ⇒ **任意画幅比例都能用**（16:9 / 9:16 / 1:1）。
  *   2) 新增 node 6b/9b = 二遍的新噪声 + 低 σ 调度（denoise 0.3 / 6 步）；
  *   3) 新增 node 17 = `MinimaxH3LatentUpscaler3DRefineHandoff`
- *      ——官方语义：「Learned LBH 3D upscale followed by low-sigma MiniMax H3 refinement …
+ *      ——官方语义：「Learned LBH 3D upscale followed by low-sigma MiniMax refinement …
  *      The LATENT output is final/decode-ready」。学习式放大 + 二遍采样由它一次做完；
  *      `lock_audio=true` 保持首遍音轨、并把音频排除在精修之外（口型/对白天然不破）；
  *   4) **只重指 node 23（MotionContextTrim）** 去读放大后的解码（11b/11c）。

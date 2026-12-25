@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考视频·链式续接",
-  "description": "MiniMax H3 参考视频·链式续接 · fast 档。由 scripts/make-h3-variants.mjs 生成，请勿手改。",
+  "displayName": "MiniMax 参考视频·链式续接",
+  "description": "MiniMax 参考视频·链式续接 · fast 档。由 scripts/make-video-variants.mjs 生成，请勿手改。",
   "output": {
     "mediaType": "video",
     "hasAudio": true

@@ -1,4 +1,4 @@
-// scripts/experiment-regen-solattn.mjs — Open-H3 Regenerate 的 Sol-Attn / 快解码器 A/B。
+// scripts/experiment-regen-solattn.mjs — Open Regenerate 的 Sol-Attn / 快解码器 A/B。
 //
 // 目的：在**同一份 768p 草稿、同 prompt、同 refine seed、同目标网格**下，量出：
 //   · arm=dense vs arm=sol（原生 BlockSparseAttention 插在 OpenH3RegenLora 之后）；

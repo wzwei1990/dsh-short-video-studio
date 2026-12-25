@@ -2,7 +2,7 @@
  * scripts/e2e-2k-vs-regen.mjs — 实验：**balanced Pika 草稿 → 两条 2K 路线对比**
  *
  *   臂 P：像素空间超分（video.upscale ×2，2688×1536）
- *   臂 R：Open-H3 重生成（video.regenerate，2560×1440；handoff=auto ⇒ 走 balanced 清单顺手存下的 draft latent）
+ *   臂 R：Open 重生成（video.regenerate，2560×1440；handoff=auto ⇒ 走 balanced 清单顺手存下的 draft latent）
  *
  * 两条臂共享同一份草稿（同 seed / 同 prompt / 同帧数），只换「怎么到 2K」。
  * 走的是插件这一层的完整链路（runRender → runUpscale → runRegenerate），画布写在临时工作区，

@@ -3,8 +3,8 @@
   "version": 1,
   "capability": "audio.music",
   "runner": "comfyui",
-  "displayName": "MiniMax Music 3 · BGM",
-  "description": "MiniMax Music 3 文本生音乐（本地权重，原生 ComfyUI 节点）。输出 44.1kHz 立体声，时长由 duration 控制（秒）。",
+  "displayName": "MiniMax Music · BGM",
+  "description": "MiniMax Music 文本生音乐（本地权重，原生 ComfyUI 节点）。输出 44.1kHz 立体声，时长由 duration 控制（秒）。",
   "output": {
     "mediaType": "audio",
     "sampleRate": 44100

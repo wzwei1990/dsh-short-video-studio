@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考生成视频",
-  "description": "MiniMax H3 参考生成视频 · balanced 档。由 scripts/make-h3-variants.mjs 生成，请勿手改。",
+  "displayName": "MiniMax 参考生成视频",
+  "description": "MiniMax 参考生成视频 · balanced 档。由 scripts/make-video-variants.mjs 生成，请勿手改。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -43,7 +43,7 @@
       "kind": "lora",
       "default": "pika_h3_flex_ref2va_v1_bf16.safetensors",
       "env": "DSH_SVS_H3_LORA_PIKA",
-      "label": "Pika H3 Flex 6 步适配器（ref2va, bf16, strength 1.0）"
+      "label": "Pika Flex 6 步适配器（ref2va, bf16, strength 1.0）"
     }
   },
   "graph": {
@@ -342,6 +342,6 @@
   "group": "minimax-h3-ref2v",
   "tier": "balanced",
   "estSeconds": 136,
-  "note": "Pika H3 Flex 6 步（lcm + 固定 sigma，无 SigmaShift）· 1344×768 · 实测 135.9/136.1s（对 8 步 178.8s 为 1.31×）",
+  "note": "Pika Flex 6 步（lcm + 固定 sigma，无 SigmaShift）· 1344×768 · 实测 135.9/136.1s（对 8 步 178.8s 为 1.31×）",
   "priority": -40
 }

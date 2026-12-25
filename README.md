@@ -3,16 +3,16 @@
 
 **完全本地 · 免费 · 零云端依赖**的**短剧 / 动画画布工作室**，作为 [DeepSeek Harness](https://github.com/deepseek-ai) 双面插件运行。所有生成都跑在**本地 ComfyUI** 上——不需要任何付费云 API、不消耗额度，装好即用，一次生成、无限出片。
 
-**画质已可达 2K / 4K 交付**：生成侧有**两阶段潜空间放大**（hires：首遍 896×512 → latent ×1.5 → 二遍重建，交付 1344×768）与**学习式 3D latent 放大**（`…-2k` 族：×2 → 交付 **2688×1536**）；后处理侧有独立的**视频超分** `video.upscale`（逐帧 CNN ×2/×4 + **RelayVSR** 参考帧扩散 ×2/×4，×2 仅 **25.3s**，**内容不变、音轨原样带回**）与**视频重生成** `video.regenerate`（Open-H3 Regenerate，1080p/2K，**会重画内容**）。加速侧可选 **Pika H3 Flex 6 步 / PDD 8 步 / Sol-Attn 块稀疏**，见[社区加速与放大技术](#社区加速与放大技术2026-11-重点)。
+**画质已可达 2K / 4K 交付**：生成侧有**两阶段潜空间放大**（hires：首遍 896×512 → latent ×1.5 → 二遍重建，交付 1344×768）与**学习式 3D latent 放大**（`…-2k` 族：×2 → 交付 **2688×1536**）；后处理侧有独立的**视频超分** `video.upscale`（逐帧 CNN ×2/×4 + **RelayVSR** 参考帧扩散 ×2/×4，×2 仅 **25.3s**，**内容不变、音轨原样带回**）与**视频重生成** `video.regenerate`（Open Regenerate，1080p/2K，**会重画内容**）。加速侧可选 **Pika Flex 6 步 / PDD 8 步 / Sol-Attn 块稀疏**，见[社区加速与放大技术](#社区加速与放大技术2026-11-重点)。
 
 > 一句话：**Agent 按你定义的 skill 编排流程，把生成请求派发到本地 ComfyUI 执行，产物落进可视化画布，还能通过飞书远程操控创作。**
 
-> **🌟 模型无关**：FLUX 2 / MiniMax H3 只是插件随附的**内置默认工作流**，不是产品边界。本插件是通用的 ComfyUI 工作流执行器 + 能力注册表——**任何 ComfyUI 能跑的模型**（SDXL / SD3.5 / Qwen-Image / Wan / CogVideoX / LTX / 本地 Kling 等，图片或视频、带不带声音都可以）都能通过[导入一份工作流清单](#扩展导入你自己的-comfyui-workflow)接入，skill 与工具契约无需任何改动。换模型 = 加一份 JSON。
+> **🌟 模型无关**：FLUX / MiniMax 只是插件随附的**内置默认工作流**，不是产品边界。本插件是通用的 ComfyUI 工作流执行器 + 能力注册表——**任何 ComfyUI 能跑的模型**（SDXL / SD3.5 / Qwen-Image / Wan / CogVideoX / LTX / 本地 Kling 等，图片或视频、带不带声音都可以）都能通过[导入一份工作流清单](#扩展导入你自己的-comfyui-workflow)接入，skill 与工具契约无需任何改动。换模型 = 加一份 JSON。
 
 ## 30 秒速览
 
 - **是什么**：本地 ComfyUI 上的短剧 / 动画画布工作室——Agent 按 skill 编排，产物落画布，可飞书远程创作。
-- **零云端成本**：默认图片 FLUX 2、视频 MiniMax H3（带声音、原生字幕），全部本地跑；模型可整体替换。
+- **零云端成本**：默认图片 FLUX、视频 MiniMax（带声音、原生字幕），全部本地跑；模型可整体替换。
 - **画质**：原生 768p → 独立超分 2K/4K（内容不变）或独立重生成 1080p/2K（会重画）；可选 48fps 补帧。
 - **安装**：`dsh plugin --profile web add dsh-short-video-studio` → `dsh web` → 打开「画布」tab。
 - **第一句**：把「一只想当宇航员的小狐狸」做成 30 秒 3D 动画短片。
@@ -26,7 +26,7 @@
 
 | 技术 | 来源 / 依赖 | 实测收益 | 怎么开 |
 |---|---|---|---|
-| **Pika H3 Flex 6 步** | Pika 后训练 LoRA（`pika_h3_flex_ref2va_v1` / `fl2va_v1`，各 1.82GB） | ref2v **178.8 → 135.9s**、i2v **173.6 → 132.2s**（**1.30–1.32×**）；叠原生块稀疏 **84.4s** | 放 `models/loras/`，策略里选 `…-balanced-pika` |
+| **Pika Flex 6 步** | Pika 后训练 LoRA（`pika_h3_flex_ref2va_v1` / `fl2va_v1`，各 1.82GB） | ref2v **178.8 → 135.9s**、i2v **173.6 → 132.2s**（**1.30–1.32×**）；叠原生块稀疏 **84.4s** | 放 `models/loras/`，策略里选 `…-balanced-pika` |
 | **PDD 8 步蒸馏** | [ComfyUI-MiniMax-H3-PDD-Acc](https://github.com/Jalen-Brunson/ComfyUI-MiniMax-H3-PDD-Acc) + acc LoRA（放 `models/pdd_acc/`） | **8 步拿到 20 步以上细节**（锐度 +10.3% / +7.9%）：ref2v 184.7s / i2v 178.8s；叠 Sol **137.3 / 134.1s** | 策略里选 `…-balanced-pdd[-sol]` |
 | **Sol-Attn 块稀疏** | [ComfyUI-SolAttn-Ampere](https://github.com/cicalooo/ComfyUI-SolAttn-Ampere)（`flex_attention`，sm_80+，无需 nvcc） | 成片档 **1.27× / 1.25×**、balanced **1.23×**；fast / 480p 仅 1.03× 且高频 −13.8% ⇒ 低档不要开 | 装节点包后选 `-sol` 实现 |
 | **RIFE 补帧** | RIFE 4.25（ComfyUI 原生节点） | 48fps：124 帧 768×1344 **10.5s**（×2）、120fps 母版 **21.0s** | 后处理 `video_interpolate`；**逐镜补、成片不补** |
@@ -36,20 +36,20 @@
 | 技术 | 能力 / 实现 | 机制 | 实测（124 帧 · 1344×768 源片） | 什么时候选 |
 |---|---|---|---|---|
 | **像素空间 U3 ×2/×4** | `video.upscale` · `video-upscale-x2/x4` | 逐帧 RealESRGAN | ×2 68.1s → 2688×1536；×4 241.3s → 4032×2304 | 最便宜、时间最稳 |
-| **SeedVR2 3B** | `video.upscale` · `video-upscale-seedvr2-3b` | 一步扩散恢复 | 2K **187.2s**（同会话复测）；有效宽 2654、锐度 311 | 要纹理 / 材质，接受平坦区颗粒 |
+| **SeedVR** | `video.upscale` · `video-upscale-seedvr2-3b` | 一步扩散恢复 | 2K **187.2s**（同会话复测）；有效宽 2654、锐度 311 | 要纹理 / 材质，接受平坦区颗粒 |
 | **RelayVSR ×2 / ×4** | `video.upscale` · `video-upscale-relayvsr-x2/x4` | 每 15 帧一次 Wan2.2 5B 参考分支 + Flash 解码 | ×2 **25.3s** → 2688×1536；×4 **83.4s** → 5376×3072；有效宽 2117、闪烁 1.057 | **最快 + 最干净**（振铃少）；不是细节最多 |
-| **Open-H3 Regenerate 2K** | `video.regenerate` · `open-h3-regenerate-2k`（需 `ComfyUI-Open-H3-Regenerate` 节点包 + 权重） | latent 3D 放大 → σ0.909 / 3 步重画 | 2K **557.3s**（对照 `-ctx-quality-2k` 2120.9s = **3.8×**）；latent 交接 540.3s | **要「纹理 / 小字 / 材质」**，且接受**重画内容**、需提示词 + 抽帧核对 |
+| **Open Regenerate 2K** | `video.regenerate` · `open-h3-regenerate-2k`（需 `ComfyUI-Open-Regenerate` 节点包 + 权重） | latent 3D 放大 → σ0.909 / 3 步重画 | 2K **557.3s**（对照 `-ctx-quality-2k` 2120.9s = **3.8×**）；latent 交接 540.3s | **要「纹理 / 小字 / 材质」**，且接受**重画内容**、需提示词 + 抽帧核对 |
 | **生成内 3D latent ×2** | `…-2k` 族（`video.*`） | 首遍 768p → latent ×2 → 低 σ 精修 | 交付 2688×1536，二遍 620–2700s | 生成内 >2K、可与链式续接叠用 |
 
-> **保内容 vs 重画**：`video.upscale`（含 RelayVSR / SeedVR2）**不改内容**；`video.regenerate` **会重画**（身份 / 口型可能漂，必须抽帧核对）。两者都是后处理、都不占 H3 的 token。选型细节：Pika [`docs/research/pika-h3-flex-assessment.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/research/pika-h3-flex-assessment.md) · PDD / Sol [`docs/minimax-h3-acceleration-lora.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/minimax-h3-acceleration-lora.md) · 超分 [`docs/video-upscale.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-upscale.md) · 重生成 [`docs/video-regenerate.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-regenerate.md) · 补帧 [`docs/video-interpolate.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-interpolate.md)。
+> **保内容 vs 重画**：`video.upscale`（含 RelayVSR / SeedVR）**不改内容**；`video.regenerate` **会重画**（身份 / 口型可能漂，必须抽帧核对）。两者都是后处理、都不占 H3 的 token。选型细节：Pika [`docs/research/pika-h3-flex-assessment.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/research/pika-h3-flex-assessment.md) · PDD / Sol [`docs/minimax-h3-acceleration-lora.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/minimax-h3-acceleration-lora.md) · 超分 [`docs/video-upscale.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-upscale.md) · 重生成 [`docs/video-regenerate.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-regenerate.md) · 补帧 [`docs/video-interpolate.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-interpolate.md)。
 
 ## 功能亮点
 
-- **完全本地 · 零云端成本**：默认图片 FLUX 2、视频 MiniMax H3 **AV 模型**（带声音、参考图绑定、画面内原生字幕），全部跑本地 ComfyUI；所有模型都只是内置默认，可整体替换为任何 ComfyUI 工作流。
+- **完全本地 · 零云端成本**：默认图片 FLUX、视频 MiniMax **AV 模型**（带声音、参考图绑定、画面内原生字幕），全部跑本地 ComfyUI；所有模型都只是内置默认，可整体替换为任何 ComfyUI 工作流。
 - **能力注册表 · 受控三档**：Agent 只表达能力（capability）与档位（`fast` / `balanced` / `quality`），实现由配置解析；**工具面不接受 `workflow=`**，换模型 = 加一份 JSON。
 - **画布 + 飞书**：每个会话一个画布 tab（简报 / 卡片 / 镜头表 / 分镜 / 片段 / 成片），文本实时 markdown、媒体内嵌；飞书里远程对话创作，产物自动送达（文本导出 PDF）。
 - **同场景续接**：`continuity_from=上一镜节点 id` 把上一镜的服务端 latent 钉进本镜（画面逐帧接住结尾、音频从接缝继续），r2v / i2v 双侧支持、可跨形状续接。
-- **通用后处理**：抽帧 / 抽音轨 / 裁切 / 拼接 / **超分**（像素 · SeedVR2 · RelayVSR）/ **重生成**（Open-H3）/ **补帧**（RIFE）/ BGM（Music 3）——一条龙出片。
+- **通用后处理**：抽帧 / 抽音轨 / 裁切 / 拼接 / **超分**（像素 · SeedVR · RelayVSR）/ **重生成**（Open）/ **补帧**（RIFE）/ BGM（Music 3）——一条龙出片。
 - **归档可搬走**：给画布配一个归档路径（本地盘 / NAS），DSH 里归档会话时把这个会话的 `canvas/<sessionId>` 整体搬过去、取消归档再搬回；跨盘自动拷贝+删源、冲突留 `.dup`、绝不覆盖，留空则完全等同旧行为。
 - **画布编辑 + 资产库**：画布上的图片 / 视频 / 音频 / 文本都能入库为跨会话资产（id 永久不变、显示名可改），图片可直接作 `ref_nodes`、音频作 `audio_ref_nodes`；画布内可上传、替换、重排、删除。
 - **开场可选的字幕与审查节奏**：画面内字幕 `burned-in`（默认，逐字烧进画面）/ `none`（对白照常发声、无字幕）；片段审查 `per-shot` 逐镜确认 / `batch` 全部渲完一次确认（AI 自检两种模式都逐镜执行）。
@@ -75,7 +75,7 @@
 
 ## 快速开始
 
-前置条件：本机或者远程主机已运行 [ComfyUI](http://localhost:8188)，并已下载你计划使用的模型——内置默认（FLUX 2 / MiniMax H3）或你自己导入的模型（见[配置](#配置个性化)与[导入 workflow](#扩展导入你自己的-comfyui-workflow)）。
+前置条件：本机或者远程主机已运行 [ComfyUI](http://localhost:8188)，并已下载你计划使用的模型——内置默认（FLUX / MiniMax）或你自己导入的模型（见[配置](#配置个性化)与[导入 workflow](#扩展导入你自己的-comfyui-workflow)）。
 
 ```bash
 # 安装插件（三种来源任选其一；npm 为正式发布渠道，推荐）
@@ -132,7 +132,7 @@ Agent 会按 skill 定义的流程推进：项目简报 → 故事大纲 → 角
 └──────────────────────────────────────────────────────────────┘
 ```
 
-**设计主张：插件不认识「FLUX」「H3」这些名字，只认识能力（capability）与工作流清单（manifest，数据而非代码）**——FLUX 2 / MiniMax H3 只是注册表里「恰好是默认」的两条记录，任何模型接入后享有同等地位。三层正交契约：
+**设计主张：插件不认识「FLUX」「H3」这些名字，只认识能力（capability）与工作流清单（manifest，数据而非代码）**——FLUX / MiniMax 只是注册表里「恰好是默认」的两条记录，任何模型接入后享有同等地位。三层正交契约：
 
 | 层 | 内容 | 载体 |
 |---|---|---|
@@ -150,11 +150,11 @@ Agent 会按 skill 定义的流程推进：项目简报 → 故事大纲 → 角
 |---|---|---|---|
 | 生成内两阶段（hires） | 首遍 896×512 → latent ×1.5 → 二遍重建 | 1344×768 | 分钟级 |
 | 生成内学习式放大（`…-2k`） | 原生 768p → 3D latent ×2 → 低 σ 精修 | 2688×1536（fast 1664×960） | 620–2700s |
-| 独立超分（像素 / SeedVR2 / RelayVSR） | 逐帧 CNN / 一步扩散 / 参考帧 + Flash 解码 | 2K–5.4K | 68.1 / 187.2 / **25.3s** |
-| 独立重生成（Open-H3） | latent 放大 → σ0.909 起 3 步重画 | 1080p / 2K | 557.3s |
+| 独立超分（像素 / SeedVR / RelayVSR） | 逐帧 CNN / 一步扩散 / 参考帧 + Flash 解码 | 2K–5.4K | 68.1 / 187.2 / **25.3s** |
+| 独立重生成（Open） | latent 放大 → σ0.909 起 3 步重画 | 1080p / 2K | 557.3s |
 | 独立补帧（RIFE） | 整数倍补帧 + D2 尾部补齐 | 分辨率 / 时长不变 | 10.5s（48fps） |
 
-**怎么选**：默认 `video_upscale`（像素最便宜、时间最稳）；要更快更干净选 **RelayVSR**；要纹理/材质选 **SeedVR2**；要「纹理 / 小字 / 材质」且接受重画选 `video_regenerate`；生成内放大只在需要与续接链叠用时选。**超分按分镜做，不要对成片做**。
+**怎么选**：默认 `video_upscale`（像素最便宜、时间最稳）；要更快更干净选 **RelayVSR**；要纹理/材质选 **SeedVR**；要「纹理 / 小字 / 材质」且接受重画选 `video_regenerate`；生成内放大只在需要与续接链叠用时选。**超分按分镜做，不要对成片做**。
 
 **诚实边界**：2K/4K 的像素尺寸是真的，但「交付 2K」≠「细节等于 2K 渲染」——像素链路没有跨帧先验，合成的高频不等于真实细节（实测 2K 交付有效细节约 1.9K）。倍数放大适合交付规格与观感；两条 4K 路线优劣必须眼判。详见 [`docs/video-upscale.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-upscale.md) 与 [`docs/benchmarks.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/benchmarks.md)。
 
@@ -184,7 +184,7 @@ Agent 会按 skill 定义的流程推进：项目简报 → 故事大纲 → 角
 
 | 家族 | 能力 | 档位 | 交付 | 备注 |
 |---|---|---|---|---|
-| `flux-text2image-*` / `flux2-img2img-*` | 文生图 / 参考图改绘 | fast / balanced / quality | 长边 1024 / 1344 / 2048 | FLUX 2，默认图片实现 |
+| `flux-text2image-*` / `flux2-img2img-*` | 文生图 / 参考图改绘 | fast / balanced / quality | 长边 1024 / 1344 / 2048 | FLUX，默认图片实现 |
 | `qwen-image-21-t2i-*` / `-i2i-*` | 文生图 / 改绘（可选） | fast / balanced / quality | 同左（i2i 跟随参考图） | 需 ComfyUI ≥ 0.37 + 三件权重 |
 | `minimax-h3-ref2v-*` / `minimax-h3-i2v-*` | 视频参考绑定 / 首末帧 | fast / balanced / quality | 832×480 / 1344×768 | H3 AV 模型（带声音、原生字幕） |
 | `minimax-h3-{ref2v,i2v}-ctx-*` | 链式续接 | 同左（`priority -100`） | 同左 | 传 `continuity_from` 时选用 |
@@ -223,8 +223,8 @@ Agent 会按 skill 定义的流程推进：项目简报 → 故事大纲 → 角
 | H3 ref2v / i2v · quality | 1344×768 | 396.6s / 394.8s（带 Sol 311.2 / 314.7s） |
 | Pika 6 步 / PDD 8 步 | 1344×768 | 135.9 / 132.2s · 184.7 / 178.8s |
 | 像素 U3 ×2 / RelayVSR ×2 | 2688×1536 | **68.1s**（冷 155.7s）/ **25.3s** |
-| SeedVR2 3B / RelayVSR ×4 | 2688×1536 / 5376×3072 | **187.2s**（冷 483.4s）/ **83.4s** |
-| Open-H3 Regenerate | 2K 2560×1440 | **557.3s**（latent 交接 540.3s） |
+| SeedVR / RelayVSR ×4 | 2688×1536 / 5376×3072 | **187.2s**（冷 483.4s）/ **83.4s** |
+| Open Regenerate | 2K 2560×1440 | **557.3s**（latent 交接 540.3s） |
 | RIFE 补帧 | 分辨率不变 | 768×1344 ×2 **10.5s** |
 
 
@@ -361,7 +361,7 @@ node scripts/import-comfy.mjs exported.json \
 
 | 项 | 收益（124 帧 · 同 seed） | 怎么开 |
 |---|---|---|
-| **Pika H3 Flex 6 步** | ref2v **135.9s** / i2v **132.2s**（1.30–1.32×）；叠原生块稀疏 84.4s | 2 个 LoRA 放 `models/loras/`，策略选 `…-balanced-pika` |
+| **Pika Flex 6 步** | ref2v **135.9s** / i2v **132.2s**（1.30–1.32×）；叠原生块稀疏 84.4s | 2 个 LoRA 放 `models/loras/`，策略选 `…-balanced-pika` |
 | **PDD 8 步** | ref2v **184.7s** / i2v **178.8s**，叠 Sol 137.3 / 134.1s（细节 ≥ 20 步档） | 节点包 + 权重放 `models/pdd_acc/`，策略选 `…-balanced-pdd[-sol]` |
 | **Sol-Attn 块稀疏** | 成片档 1.27× / 1.25×、balanced 1.23×（fast/480p 不要开） | 装节点包，策略里选 `-sol` |
 | **int8_convrot 视频 VAE** | 解码 ~1.2–1.5×、常驻显存 2.7GB vs 5.0GB | `models.h3VideoVae` / `assetOverrides.<id>.vae` |
@@ -377,7 +377,7 @@ node scripts/import-comfy.mjs exported.json \
 
 **全工作流 Benchmark（分辨率 × 档位 × LoRA × Sol 加速）**：见 [`docs/minimax-h3-video-benchmark.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/minimax-h3-video-benchmark.md) —— 速查结论表、token/成本模型（分辨率超线性 tokens^1.5、步数线性 `t≈19s+18.9s×步数`）、Sol 交叉点（768p 才值得，1.25–1.38×）、一条 60 镜短片的时间换算、陷阱与未测清单。取数脚本：`node e2e-out/bench.mjs`、`node e2e-out/inventory.mjs`。
 
-**I2V 与 Ref2V 的概念差别 · 跨模型选型参考（LTX-2.5 vs MiniMax H3）**：见 [`docs/i2v-vs-ref2v-and-model-comparison.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/i2v-vs-ref2v-and-model-comparison.md) —— 两种"图生视频"的机制差别、角色一致性 / 分辨率 / 时长 / 速度 / 音频与字幕 / 部署成本逐维对照、按镜头类型的选型建议与未验证清单。**本文是技术选型参考，不属于插件契约**（插件侧只说能力、保持模型无关）。
+**I2V 与 Ref2V 的概念差别 · 跨模型选型参考（LTX-2.5 vs MiniMax）**：见 [`docs/i2v-vs-ref2v-and-model-comparison.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/i2v-vs-ref2v-and-model-comparison.md) —— 两种"图生视频"的机制差别、角色一致性 / 分辨率 / 时长 / 速度 / 音频与字幕 / 部署成本逐维对照、按镜头类型的选型建议与未验证清单。**本文是技术选型参考，不属于插件契约**（插件侧只说能力、保持模型无关）。
 
 ## 渠道交付（飞书 / TUI）
 
@@ -483,19 +483,19 @@ Qwen 官方对出图的建议是「用提示词改写器」：一句短需求 �
 - **`canvas_get_state` 返回 `approvals` 摘要**；门组新增 `approval`，并删掉声明了但从未实现的 `deliver` 死字段。
 - **`audit:session` 修复**：单片模式不再 SKIP A1/A2，改为检查角色卡/场景卡确认、镜头表+分镜 ask 在首个 Sxx 视频之前；`--session` 同时识别裸 id 与 `session-` 前缀，显式 sid 找不到时 exit 2（不再静默审计最新会话）；新增 `scripts/smoke-audit-session.mjs`。
 
-### v1.18.0 — 会话归档搬迁画布目录 · Open-H3 重生成 Sol-Attn 变体（2026-11-09）
+### v1.18.0 — 会话归档搬迁画布目录 · Open 重生成 Sol-Attn 变体（2026-11-09）
 
 > **本版重点：归档会话时画布不再原地积压**——配置 `archiveRoot` 后，DSH 里归档会话会把该会话的 `<工作区>/canvas/<sessionId>`（`project.json` + 全部图片/视频/音频）整体搬到归档路径（本地盘 / 外置盘 / NAS），取消归档再搬回；**不配置则与旧版本完全一致**。
 >
 > **另一项（可选、不改默认）**：`video.regenerate` 新增 Sol-Attn 变体 `open-h3-regenerate-2k-solattn`（2K 整轮 **2.50×**），`priority: -31`，需在设置页显式选用。
 
-### v1.17.0 — Open-H3 Regenerate 2K · RelayVSR 超分 · balanced 自动存 draft latent（2026-11-07）
+### v1.17.0 — Open Regenerate 2K · RelayVSR 超分 · balanced 自动存 draft latent（2026-11-07）
 
-> **本版重点：社区加速 / 放大技术全部「可选化」**——Pika H3 Flex 6 步、PDD 8 步、Sol-Attn 块稀疏、SeedVR2 3B、RelayVSR ×2/×4、Open-H3 Regenerate 2K、RIFE 补帧都已在注册表里，可在设置页「＋ 新增策略 / 逐档下拉」选用；**全部不改变既有默认**（`priority<0` / `internal`），缺节点 / 缺权重会如实置灰。速查表见 [社区加速与放大技术](#社区加速与放大技术2026-11-重点)。
+> **本版重点：社区加速 / 放大技术全部「可选化」**——Pika Flex 6 步、PDD 8 步、Sol-Attn 块稀疏、SeedVR、RelayVSR ×2/×4、Open Regenerate 2K、RIFE 补帧都已在注册表里，可在设置页「＋ 新增策略 / 逐档下拉」选用；**全部不改变既有默认**（`priority<0` / `internal`），缺节点 / 缺权重会如实置灰。速查表见 [社区加速与放大技术](#社区加速与放大技术2026-11-重点)。
 >
-> **升级须知**：① 新能力 `video.regenerate` 需自装 `ComfyUI-Open-H3-Regenerate` 节点包与对应权重（base **FL2VA** + 合并 LoRA）；② RelayVSR 需 ComfyUI 含 PR #17511 且 `comfy-kitchen ≥ 0.2.41`；③ 28 份 balanced 视频清单都新增了一个**旁路** `OpenH3SaveRefinedLatent`（可选依赖：缺包时 runner 自动摘除 + 告警，balanced 照常出片）。
+> **升级须知**：① 新能力 `video.regenerate` 需自装 `ComfyUI-Open-Regenerate` 节点包与对应权重（base **FL2VA** + 合并 LoRA）；② RelayVSR 需 ComfyUI 含 PR #17511 且 `comfy-kitchen ≥ 0.2.41`；③ 28 份 balanced 视频清单都新增了一个**旁路** `OpenH3SaveRefinedLatent`（可选依赖：缺包时 runner 自动摘除 + 告警，balanced 照常出片）。
 
-#### 新能力：视频重生成 `video.regenerate`（Open-H3 Regenerate）
+#### 新能力：视频重生成 `video.regenerate`（Open Regenerate）
 
 - **是什么**：画布上**已有的 768p 片段** + 提示词 → latent 3D 放大 → **σ0.909 起 3 步 Euler（CFG=1）** 在**目标网格**上**重画**；交付 **1080p 1920×1080** / **2K 2560×1440**（竖屏自动翻转），帧数与源片一致、**源音轨原样接回**（音频 mask σ=0，从不经过采样器）。**会改内容，不是超分**——身份 / 口型可能漂，产物必须抽帧核对。
 - **契约**：清单声明 `regenerate.targets`（`graph` 32 对齐与实际渲染网格 / `delivery` 裁切后的交付尺寸，1080p 渲 1088 行再裁回）+ 训练域护栏（24fps、121–362 帧、必须有提示词）；校验器 fail-closed。图 23 节点：`PrepareDraft → VAEEncode → LatentUpscale → RefineLatent → SamplerCustomAdvanced(3 步) → Finish(裁帧/接回原音轨)`。
@@ -508,15 +508,15 @@ Qwen 官方对出图的建议是「用提示词改写器」：一句短需求 �
 
 - **接入**：`video-upscale-relayvsr-x2` / `-x4` 两份清单（Comfy-Org 重打包权重，ComfyUI **原生支持**，不需要自定义节点包）。结构 = 每 15 帧抽一帧过一次**一步 Wan2.2 5B 参考分支**（无文本条件）→ `VSRDecode` 的 Flash 解码器逐帧结合「低清帧 + keyframe latent」输出；音轨不进模型。`x2`（lightx2v 版）与 `x4`（原生 4×）是**两套权重** ⇒ 两份平级清单；自带因果窗口 + int8 K/V cache ⇒ `chunking="internal"`。
 - **依赖**：ComfyUI ≥ PR #17511 + `comfy-kitchen ≥ 0.2.41`。权重：`relayvsr_x2_lightx2v_int8_convrot.safetensors` / `relayvsr_x4_int8_convrot.safetensors`（`models/diffusion_models/`，各 5.16 GB）与 `relayvsr_flash_vae_x2_fp32.safetensors` / `relayvsr_flash_vae_x4_fp32.safetensors`（`models/vae/`，各 128 MB）。
-- **实测（124 帧 · 1344×768 · 含权重加载）**：×2 → 2688×1536 **25.3s**；×4 → 5376×3072 **83.4s**。同会话对照：像素 U3 ×2 **68.1s**、SeedVR2 3B **187.2s** ⇒ RelayVSR ×2 是像素链路的 **1/2.7**、SeedVR2 的 **1/7.4**。
-- **画质（自校准尺子，2K 网格）**：有效宽 **2117（×1.575）**、平坦区闪烁 **1.057**、锐度 192.7；像素 U3 ×2 是 2218 / 0.958 / 193.9，SeedVR2 是 2654 / 1.045 / 311.3 ⇒ RelayVSR 是「**便宜 + 干净**」的一档（1:1 眼判招牌边缘振铃更少），**不是细节最多**。
+- **实测（124 帧 · 1344×768 · 含权重加载）**：×2 → 2688×1536 **25.3s**；×4 → 5376×3072 **83.4s**。同会话对照：像素 U3 ×2 **68.1s**、SeedVR **187.2s** ⇒ RelayVSR ×2 是像素链路的 **1/2.7**、SeedVR 的 **1/7.4**。
+- **画质（自校准尺子，2K 网格）**：有效宽 **2117（×1.575）**、平坦区闪烁 **1.057**、锐度 192.7；像素 U3 ×2 是 2218 / 0.958 / 193.9，SeedVR 是 2654 / 1.045 / 311.3 ⇒ RelayVSR 是「**便宜 + 干净**」的一档（1:1 眼判招牌边缘振铃更少），**不是细节最多**。
 
 #### 社区加速与放大（本版重点整理）
 
-- **Pika H3 Flex 6 步**：ref2v **178.8 → 135.9s**、i2v **173.6 → 132.2s**（**1.30–1.32×**），叠原生块稀疏 **84.4s**；两个 1.82GB LoRA 放 `models/loras/`，策略里选 `…-balanced-pika`。
+- **Pika Flex 6 步**：ref2v **178.8 → 135.9s**、i2v **173.6 → 132.2s**（**1.30–1.32×**），叠原生块稀疏 **84.4s**；两个 1.82GB LoRA 放 `models/loras/`，策略里选 `…-balanced-pika`。
 - **PDD 8 步蒸馏**：8 步拿到 20 步以上细节（锐度 +10.3% / +7.9%）：ref2v 184.7s / i2v 178.8s；叠 Sol **137.3 / 134.1s**。
 - **Sol-Attn 块稀疏**：成片档 1.27× / 1.25×、balanced 1.23×；fast / 480p 仅 1.03× 且高频 −13.8% ⇒ 低档不要开。
-- **SeedVR2 3B**：2K 187.2s（同会话复测）；细节最多、平坦区带颗粒 ⇒ `video.upscale` 的 quality 并列实现。
+- **SeedVR**：2K 187.2s（同会话复测）；细节最多、平坦区带颗粒 ⇒ `video.upscale` 的 quality 并列实现。
 - **RIFE 补帧**：48fps 124 帧 768×1344 **10.5s**；逐镜补、成片不补。
 
 #### 文档 / 测试
@@ -541,4 +541,4 @@ git push origin main --follow-tags   # 推送即触发自动发布（npm + GitHu
 
 ---
 
-更多设计细节：架构 [`docs/ARCHITECTURE.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/ARCHITECTURE.md) · 工作流契约 [`docs/workflow-contract.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/workflow-contract.md) · **链式续接**（机制验证矩阵 / 档位覆盖矩阵 / i2v 实测 / 测量口径）[`docs/shot-chain-continuity.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/shot-chain-continuity.md) · **形状与续接契约**（`type` 必填、r2v↔i2v 参数表）[`docs/video-shape-contract.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-shape-contract.md) · **视频超分** [`docs/video-upscale.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-upscale.md) · **视频重生成**（Open-H3，2K/1080p）[`docs/video-regenerate.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-regenerate.md) · **声音一致性**（参考音频机制 / 试镜流水线 / 路线图）[`docs/h3-voice-consistency-plan.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/h3-voice-consistency-plan.md) · [`docs/research/audition-voice-pipeline.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/research/audition-voice-pipeline.md) · [`docs/research/audio-capability-roadmap.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/research/audio-capability-roadmap.md) · **短剧系列化** [`docs/short-drama-series-integration-research.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/short-drama-series-integration-research.md) · 渠道交付 [`docs/channel-delivery.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/channel-delivery.md)。
+更多设计细节：架构 [`docs/ARCHITECTURE.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/ARCHITECTURE.md) · 工作流契约 [`docs/workflow-contract.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/workflow-contract.md) · **链式续接**（机制验证矩阵 / 档位覆盖矩阵 / i2v 实测 / 测量口径）[`docs/shot-chain-continuity.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/shot-chain-continuity.md) · **形状与续接契约**（`type` 必填、r2v↔i2v 参数表）[`docs/video-shape-contract.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-shape-contract.md) · **视频超分** [`docs/video-upscale.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-upscale.md) · **视频重生成**（Open，2K/1080p）[`docs/video-regenerate.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/video-regenerate.md) · **声音一致性**（参考音频机制 / 试镜流水线 / 路线图）[`docs/h3-voice-consistency-plan.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/h3-voice-consistency-plan.md) · [`docs/research/audition-voice-pipeline.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/research/audition-voice-pipeline.md) · [`docs/research/audio-capability-roadmap.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/research/audio-capability-roadmap.md) · **短剧系列化** [`docs/short-drama-series-integration-research.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/short-drama-series-integration-research.md) · 渠道交付 [`docs/channel-delivery.md`](https://github.com/fengyungithub/dsh-short-video-studio/blob/main/docs/channel-delivery.md)。

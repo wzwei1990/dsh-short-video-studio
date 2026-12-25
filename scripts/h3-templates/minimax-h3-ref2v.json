@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考绑定视频（带声音）",
-  "description": "本地 MiniMax H3 音视频模型，参考图绑定身份/环境（ReferenceToVideo），带音频。与旧 buildH3VideoWorkflow 等价。",
+  "displayName": "MiniMax 参考绑定视频（带声音）",
+  "description": "本地 MiniMax 音视频模型，参考图绑定身份/环境（ReferenceToVideo），带音频。与旧 buildH3VideoWorkflow 等价。",
   "output": {
     "mediaType": "video",
     "hasAudio": true

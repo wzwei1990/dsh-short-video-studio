@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 首末帧·链式续接",
-  "description": "MiniMax H3 首末帧·链式续接 · balanced 档（solattn 加速实现）。由 scripts/make-h3-variants.mjs 生成，请勿手改。",
+  "displayName": "MiniMax 首末帧·链式续接",
+  "description": "MiniMax 首末帧·链式续接 · balanced 档（solattn 加速实现）。由 scripts/make-video-variants.mjs 生成，请勿手改。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -43,7 +43,7 @@
       "kind": "lora",
       "default": "pika_h3_flex_fl2va_v1_bf16.safetensors",
       "env": "DSH_SVS_H3_LORA_FL_PIKA",
-      "label": "Pika H3 Flex 6 步适配器（fl2va, bf16, strength 1.0）"
+      "label": "Pika Flex 6 步适配器（fl2va, bf16, strength 1.0）"
     }
   },
   "graph": {

@@ -129,7 +129,7 @@ console.log('== 2) FLUX 文生图 vs buildFluxImageWorkflow ==')
   ok(sameMultiset(classTypes(g), classTypes(ref)), `节点类别多重集与旧 builder 一致（${classTypes(g).length} 节点）`)
 }
 
-console.log('== 2b) Qwen-Image 2.1 文生图 / 图生图（官方模板图结构）==')
+console.log('== 2b) Qwen-Image 文生图 / 图生图（官方模板图结构）==')
 {
   // 文生图：官方模板 image_qwen_image_2_1_t2i 的形状（Latent 由 EmptyLatentImage 给，尺寸可注入）
   const m = report.byId['qwen-image-21-t2i-quality']

@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考视频·链式续接（PDD + 原生块稀疏）",
-  "description": "MiniMax H3 参考视频 · 链式续接 + PDD 8 步 + 原生 BlockSparseAttention（sol-attn）。由 scripts/make-h3-solattn-template.mjs 生成，请勿手改。",
+  "displayName": "MiniMax 参考视频·链式续接（PDD + 原生块稀疏）",
+  "description": "MiniMax 参考视频 · 链式续接 + PDD 8 步 + 原生 BlockSparseAttention（sol-attn）。由 scripts/make-h3-solattn-template.mjs 生成，请勿手改。",
   "output": {
     "mediaType": "video",
     "hasAudio": true

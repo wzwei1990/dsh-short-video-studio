@@ -88,7 +88,7 @@ console.log('\n[1] 设置页渲染（真实 /api/workflows 形状数据）')
   ok('渲染不抛异常', !err, err && err.stack && err.stack.split('\n').slice(0, 3).join(' | '))
   const text = textOf(tree)
   // 新契约：每能力只放一条**内置默认**策略（label = 家族名），其余策略由用户自己命名与组合
-  ok('显示内置默认策略（label = 家族名）', text.includes('MiniMax H3 参考生成视频'))
+  ok('显示内置默认策略（label = 家族名）', text.includes('MiniMax 参考生成视频'))
   ok('标注「内置默认」', text.includes('内置默认'))
   ok('顶部说明讲清策略＝一套档位组合', text.includes('策略＝一套档位组合'))
   ok('有「新增策略」入口', text.includes('新增策略'))
@@ -104,7 +104,7 @@ console.log('\n[1] 设置页渲染（真实 /api/workflows 形状数据）')
   ok('显示未分级清单提示', text.includes('未分级') || text.includes('未分档'))
   ok('导入表单有组名字段', text.includes('组名 group（同名成组）'))
   ok('导入表单有档位字段', text.includes('档位 tier'))
-  ok('i2v 也有自己的内置默认策略', text.includes('MiniMax H3 首末帧生成视频'))
+  ok('i2v 也有自己的内置默认策略', text.includes('MiniMax 首末帧生成视频'))
   ok('不再自动生成「（无加速）/（有加速）」策略条目', !text.includes('（无加速）') && !text.includes('（有加速）'))
 
   // 默认视图**不得**常显档位表单：档位下拉里带「（不选＝…」占位的那种，只应出现在编辑态

@@ -8,7 +8,7 @@
  *   · 超分的图分辨率**跟着输入视频走**：LoadVideo → GetVideoComponents 拿到的就是源尺寸，
  *     清单声明的是**尺寸来源**（`upscale.sizing`，契约见 docs/video-upscale.md §3）：
  *       · `factor`      交付 = 源尺寸 × factor（像素空间逐帧 CNN；本文件生成的两份就是这一形态）
- *       · `short-side`  交付由实现的**目标短边**推导（扩散/恢复类模型，如 SeedVR2 的 resolution），
+ *       · `short-side`  交付由实现的**目标短边**推导（扩散/恢复类模型，如 SeedVR 的 resolution），
  *                       必须配 `params.out_short_side` 让 runner 把解析出的短边回注实现
  *     还要声明**分块归属** `upscale.chunking`：`caller`（逐帧独立，runner 可按像素-帧预算切）或
  *     `internal`（自带跨帧时间先验，显存由实现自己管，外层不切）。本文件的两份都是 `caller`。
@@ -104,7 +104,7 @@ const SPECS = [
   },
   {
     id: 'video-upscale-seedvr2-3b',
-    displayName: '视频超分 · SeedVR2 3B（扩散式恢复 / 放大）',
+    displayName: '视频超分 · SeedVR（扩散式恢复 / 放大）',
     graph: 'seedvr2',
     // 尺寸语义仍是 factor：清单声明**默认**倍率 2；但图里是把交付尺寸直接喂给模型（节点 3），
     // 所以 target_width 会真正改变模型渲染的尺寸，而不是先渲染再降采样。
@@ -114,32 +114,32 @@ const SPECS = [
     // 比 x2 更贵更重 ⇒ 不做隐式默认（要显式 workflow= 或改档位映射）
     priority: -20,
     // 口径：**124 帧 · 输入 H3 原生 1344×768 · 交付 2688×1536 · 单卡 Ampere 80GB 实测 483.4s**
-    // （同源同交付下 video-upscale-x2 是 69.0s ⇒ SeedVR2 是 7.0×）。代价随交付像素量上升。
+    // （同源同交付下 video-upscale-x2 是 69.0s ⇒ SeedVR 是 7.0×）。代价随交付像素量上升。
     estSeconds: 483,
     note:
-      'SeedVR2 = 一步扩散式视频恢复（ICLR 2026，字节 Seed），ComfyUI **原生支持**（PR #14424），' +
+      'SeedVR = 一步扩散式视频恢复（ICLR 2026，字节 Seed），ComfyUI **原生支持**（PR #14424），' +
       '不需要任何自定义节点包；权重走资产槽 $assets.seedvr2_dit / $assets.seedvr2_vae。' +
       '与像素链路的三处关键差别：①**进采样器**（一步 KSampler，denoise=1 全量恢复）⇒ 工具口径不是「不经过模型」；' +
       '②**自带跨帧语义**（VAE temporal tiling + 多帧 restoration）⇒ 声明 chunking="internal"，外层不自动切；' +
       '③**target_width 真正驱动模型**——图里先把输入重采样到交付尺寸再恢复，不会「渲染大了再缩」。' +
       '音轨照旧不进模型（GetVideoComponents.audio → CreateVideo.audio）。' +
-      '长片建议按分镜做；要更长可改用图内的 SeedVR2TemporalChunk/Merge（本清单未接，先跑通基线）。' +
+      '长片建议按分镜做；要更长可改用图内的 SeedVRTemporalChunk/Merge（本清单未接，先跑通基线）。' +
       '**实测（124 帧 · 1344×768 → 2688×1536）**：483.4s；同源同交付下像素链路 video-upscale-x2 只要 69.0s（**7.0×**）。' +
       '画质（同一把自校准尺子）：有效宽 2654（×1.975）> U3 的 2218（×1.65），1:1 眼判也确实更实（砖墙/伞布/霓虹边缘）；' +
       '**但平坦区注入了可见细颗粒**（平坦区锐度 311 = 输入的 4.6×，与 4032 那格被判「过锐/振铃」的 362 同档），' +
       '平坦区闪烁比 1.045（U3 是 0.958）⇒ 是「细节更多但会加颗粒」的一档，不是无代价的升级。',
     description:
-      '视频超分/恢复 · SeedVR2 3B（扩散式，一步推理）。输入是**画布上已存在的视频**：先把帧重采样到交付尺寸，' +
-      '再由 SeedVR2 在该尺寸上做一步扩散恢复（比逐帧 CNN 更吃细节，但慢得多、显存也高）。' +
+      '视频超分/恢复 · SeedVR（扩散式，一步推理）。输入是**画布上已存在的视频**：先把帧重采样到交付尺寸，' +
+      '再由 SeedVR 在该尺寸上做一步扩散恢复（比逐帧 CNN 更吃细节，但慢得多、显存也高）。' +
       '音轨原样带回（不经过模型）；交付尺寸 = 源尺寸 × 2（可用 target_width 改，且**会真正驱动模型**，按 32 对齐）。' +
       '显存由实现自己管（chunking=internal），`chunk_frames=` 会被警告。权重走资产槽可替换。' +
       '**比 video-upscale-x2 慢且重**，只在需要「恢复/重塑细节」时选它。',
     upscaleNote:
       '交付尺寸 = 源尺寸 × 2（缺省），可用 target_width 收敛到任意宽度（按 32 对齐）。' +
-      '**与像素链路不同的关键点**：图里第 3 个节点先把帧重采样到交付尺寸，SeedVR2 在该尺寸上做恢复 ⇒ ' +
+      '**与像素链路不同的关键点**：图里第 3 个节点先把帧重采样到交付尺寸，SeedVR 在该尺寸上做恢复 ⇒ ' +
       'target_width 是**真驱动**（不会先渲染到某个倍率再降采样丢掉高频）；' +
       '但也因此**代价随交付像素量上升**（不像逐帧 CNN 那样近似线性——它是 DiT 前向 + VAE 编解码）。' +
-      '`sizing="factor"` 在这里的含义是「默认倍率 2」，倍率不再写死在权重里（SeedVR2 接受任意尺寸）。' +
+      '`sizing="factor"` 在这里的含义是「默认倍率 2」，倍率不再写死在权重里（SeedVR 接受任意尺寸）。' +
       '`chunking="internal"`：模型自带跨帧时间窗与 VAE temporal tiling ⇒ runner 不自动分块，显存交给它自己' +
       '（`tile_size` / `temporal_size` / `overlap` 在图里）。' +
       '**比例永远跟源片**（H3 族 1.75:1 ⇒ 4032 宽 = 4032×2304）。',
@@ -155,7 +155,7 @@ const SPECS = [
     sizing: 'factor',
     chunking: 'internal',
     factor: 2,
-    // 比 SeedVR2 更晚加入、且需要较新的 ComfyUI 核心 ⇒ 不做隐式默认
+    // 比 SeedVR 更晚加入、且需要较新的 ComfyUI 核心 ⇒ 不做隐式默认
     priority: -30,
     estSeconds: RELAYVSR_X2_EST,
     note: relayvsrNote(2, 'x2（lightx2v 版）'),
@@ -231,18 +231,18 @@ function relayvsrNote(f, variantLabel) {
     `RelayVSR（Apache-2.0，Comfy-Org 重打包）· ${variantLabel}。` +
     'ComfyUI **原生支持**（PR #17511，节点 RelayVSRConditioning / VSRDecode），**不需要自定义节点包**；' +
     '权重放 models/diffusion_models/ 与 models/vae/，走资产槽 $assets.relayvsr_dit / $assets.relayvsr_vae。' +
-    '与 SeedVR2 的结构性差别：①它只让**每 15 帧**进一次 Wan 参考分支（一步、无文本条件），' +
+    '与 SeedVR 的结构性差别：①它只让**每 15 帧**进一次 Wan 参考分支（一步、无文本条件），' +
     '其余帧由 Flash 解码器逐帧结合 LQ 帧生成 ⇒ 比「每帧都过 DiT」便宜；' +
     '②自带 int8 KV cache 与因果窗口，长片由实现自己管显存。' +
     '**依赖**：ComfyUI ≥ PR #17511（2026-11-05 合入 master）+ comfy-kitchen ≥ 0.2.41；' +
     '核心版本不够时节点缺失、清单不会可用。' +
     '**实测（2026-11-07 · 124 帧 · 1344×768 源片 · 含权重加载 · 本机 80GB）**：' +
     `x2 → 2688×1536 **25.3s**；x4 → 5376×3072 **83.4s**；同会话对照：` +
-    '像素 U3 x2 **68.1s**、SeedVR2 3B **187.2s**。' +
+    '像素 U3 x2 **68.1s**、SeedVR **187.2s**。' +
     '画质（自校准频谱尺子，同为 2K 网格）：RelayVSR x2 有效宽 **2117（×1.575）**、平坦区闪烁 **1.057**、' +
-    '锐度 192.7；像素 U3 x2 是 2218 / 0.958 / 193.9，SeedVR2 是 2654 / 1.045 / 311.3 —— ' +
+    '锐度 192.7；像素 U3 x2 是 2218 / 0.958 / 193.9，SeedVR 是 2654 / 1.045 / 311.3 —— ' +
     '⇒ RelayVSR 是「**便宜 + 干净**」的一档（1:1 眼判招牌边缘的振铃比 U3 少），**不是「细节最多」**；' +
-    '要极限细节仍是 SeedVR2，要最稳的时间一致性仍是像素链路。'
+    '要极限细节仍是 SeedVR，要最稳的时间一致性仍是像素链路。'
   )
 }
 
@@ -265,10 +265,10 @@ function buildGraph(spec) {
 }
 
 /**
- * SeedVR2 原生图（ComfyUI 内置支持，PR #14424；官方模板 `utility_seedvr2_3b_int8_upscale_video`）。
+ * SeedVR 原生图（ComfyUI 内置支持，PR #14424；官方模板 `utility_seedvr2_3b_int8_upscale_video`）。
  *
  * 与像素链路的**结构性差别**（决定了它为什么用同一份契约但不同的图）：
- *   · 它先把输入重采样到**交付尺寸**（节点 3，Lanczos），再让 SeedVR2 在该尺寸上做一步 restoration
+ *   · 它先把输入重采样到**交付尺寸**（节点 3，Lanczos），再让 SeedVR 在该尺寸上做一步 restoration
  *     （`KSampler steps=1 / cfg=1 / denoise=1`，euler+simple）⇒ **target_width 真正驱动模型**，
  *     而不是先渲染到某个倍率再降采样；不需要额外的倍率注入 —— runner 注入的 out_width/out_height
  *     就是精确交付尺寸（比倍率更准，不会因取整漂）。
@@ -279,13 +279,13 @@ function buildGraph(spec) {
  *
  * 图（13 节点）：
  *   1 LoadVideo → 2 GetVideoComponents ─┬─────────────→ 12 CreateVideo(audio/fps)
- *                                       └→ 3 ImageScale(交付尺寸, lanczos) ─→ 4 SeedVR2Preprocess
- *   5 UNETLoader($assets.seedvr2_dit) ─┬→ 8 SeedVR2Conditioning ─→ 9 KSampler ─→ 10 VAEDecodeTiled
+ *                                       └→ 3 ImageScale(交付尺寸, lanczos) ─→ 4 SeedVRPreprocess
+ *   5 UNETLoader($assets.seedvr2_dit) ─┬→ 8 SeedVRConditioning ─→ 9 KSampler ─→ 10 VAEDecodeTiled
  *   6 VAELoader($assets.seedvr2_vae) ──┴→ 7 VAEEncodeTiled ────────┘                   │
- *   3 同时喂 11 SeedVR2PostProcessing(original_resized_images) ←──────────────────────┘
+ *   3 同时喂 11 SeedVRPostProcessing(original_resized_images) ←──────────────────────┘
  *   11 → 12 CreateVideo → 13 SaveVideo
  */
-function buildSeedVR2Graph() {
+function buildSeedVRGraph() {
   return {
     1: { class_type: 'LoadVideo', inputs: { file: '${source_video}' } },
     2: { class_type: 'GetVideoComponents', inputs: { video: ['1', 0] } },
@@ -294,14 +294,14 @@ function buildSeedVR2Graph() {
       // 交付尺寸（runner 注入）＝模型要恢复的尺寸；初值 32×32 只是合法占位
       inputs: { image: ['2', 0], upscale_method: 'lanczos', width: 32, height: 32, crop: 'disabled' },
     },
-    4: { class_type: 'SeedVR2Preprocess', inputs: { resized_images: ['3', 0] } },
+    4: { class_type: 'SeedVRPreprocess', inputs: { resized_images: ['3', 0] } },
     5: { class_type: 'UNETLoader', inputs: { unet_name: '$assets.seedvr2_dit', weight_dtype: 'default' } },
     6: { class_type: 'VAELoader', inputs: { vae_name: '$assets.seedvr2_vae' } },
     7: {
       class_type: 'VAEEncodeTiled',
       inputs: { pixels: ['4', 0], vae: ['6', 0], tile_size: 512, overlap: 64, temporal_size: 64, temporal_overlap: 8 },
     },
-    8: { class_type: 'SeedVR2Conditioning', inputs: { model: ['5', 0], vae_conditioning: ['7', 0] } },
+    8: { class_type: 'SeedVRConditioning', inputs: { model: ['5', 0], vae_conditioning: ['7', 0] } },
     9: {
       class_type: 'KSampler',
       inputs: {
@@ -323,7 +323,7 @@ function buildSeedVR2Graph() {
       inputs: { samples: ['9', 0], vae: ['6', 0], tile_size: 512, overlap: 64, temporal_size: 64, temporal_overlap: 8 },
     },
     11: {
-      class_type: 'SeedVR2PostProcessing',
+      class_type: 'SeedVRPostProcessing',
       inputs: { images: ['10', 0], original_resized_images: ['3', 0], color_correction_method: 'none' },
     },
     12: { class_type: 'CreateVideo', inputs: { images: ['11', 0], fps: ['2', 2], audio: ['2', 1] } },
@@ -408,15 +408,15 @@ const GRAPHS = {
     assets: (spec) => ({ [spec.assetKey]: { kind: 'other', ...spec.asset } }),
   },
   seedvr2: {
-    build: buildSeedVR2Graph,
+    build: buildSeedVRGraph,
     requiresNodes: [
-      'LoadVideo', 'GetVideoComponents', 'ImageScale', 'SeedVR2Preprocess',
-      'UNETLoader', 'VAELoader', 'VAEEncodeTiled', 'SeedVR2Conditioning', 'KSampler',
-      'VAEDecodeTiled', 'SeedVR2PostProcessing', 'CreateVideo', 'SaveVideo',
+      'LoadVideo', 'GetVideoComponents', 'ImageScale', 'SeedVRPreprocess',
+      'UNETLoader', 'VAELoader', 'VAEEncodeTiled', 'SeedVRConditioning', 'KSampler',
+      'VAEDecodeTiled', 'SeedVRPostProcessing', 'CreateVideo', 'SaveVideo',
     ],
     params: {
       source_video: { inject: 'scalar', to: { node: '1', field: 'file' } },
-      // 交付尺寸**直接喂模型**（节点 3 重采样 → SeedVR2 在该尺寸上恢复），所以 target_width 是真驱动
+      // 交付尺寸**直接喂模型**（节点 3 重采样 → SeedVR 在该尺寸上恢复），所以 target_width 是真驱动
       out_width: { inject: 'scalar', to: { node: '3', field: 'width' } },
       out_height: { inject: 'scalar', to: { node: '3', field: 'height' } },
       prefix: { inject: 'scalar', to: { node: '13', field: 'filename_prefix' } },
@@ -426,13 +426,13 @@ const GRAPHS = {
         kind: 'other',
         default: 'seedvr2_3b_int8_convrot.safetensors',
         env: 'DSH_SVS_SEEDVR2_DIT',
-        label: 'SeedVR2 DiT 权重（放 models/diffusion_models/；3B int8 起，7B int8 更强）',
+        label: 'SeedVR DiT 权重（放 models/diffusion_models/；3B int8 起，7B int8 更强）',
       },
       seedvr2_vae: {
         kind: 'other',
         default: 'seedvr2_ema_vae_fp16.safetensors',
         env: 'DSH_SVS_SEEDVR2_VAE',
-        label: 'SeedVR2 VAE 权重（放 models/vae/，各档共用）',
+        label: 'SeedVR VAE 权重（放 models/vae/，各档共用）',
       },
     }),
   },

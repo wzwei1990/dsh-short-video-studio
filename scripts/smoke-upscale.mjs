@@ -217,7 +217,7 @@ console.log('\n[4] 尺寸规划（short-side）：交付由目标短边推出，
     planUpscale({ srcW: 1344, srcH: 768, factor: 2 }).shortSide, null)
 
   // 短边最终要靠 params.out_short_side 落到模型上 —— 这里直接验那条注入链。
-  // （图结构与短边无关，借用 x2 的图只为拿一个可注入的数字字段；真实现该字段是 SeedVR2 的 resolution。）
+  // （图结构与短边无关，借用 x2 的图只为拿一个可注入的数字字段；真实现该字段是 SeedVR 的 resolution。）
   const synth = JSON.parse(JSON.stringify(reg.byId[X2]))
   delete synth.upscale.factor
   synth.upscale = { sizing: 'short-side', shortSide: 1080, align: 32 }
@@ -418,7 +418,7 @@ console.log('\n[8] 容器解析：自造最小 mp4 读出宽高/帧数/时长/�
 console.log('\n[9] 注册表集成：能力可见、隐式默认仍是 x2、贵的实现必须显式选')
 {
   const cands = reg.byCapability['video.upscale'] || []
-  eq('能力下有 5 份实现（x2 / x4 / SeedVR2 / RelayVSR ×2 / ×4）', cands.length, 5)
+  eq('能力下有 5 份实现（x2 / x4 / SeedVR / RelayVSR ×2 / ×4）', cands.length, 5)
   const quality = cands.filter((m) => m.tier === 'quality' && !m.internal)
   const first = I.sortTierCandidates(quality)[0]
   eq('quality 隐式首选 x2（priority 最高）', first.id, X2)
@@ -428,42 +428,42 @@ console.log('\n[9] 注册表集成：能力可见、隐式默认仍是 x2、贵�
   const explicit = quality.find((m) => m.id === X4)
   ok('x4 显式可选（同档位）', Boolean(explicit) && explicit.tier === 'quality')
 
-  // SeedVR2：扩散式恢复 —— 同为视频超分能力，但形态和像素链路完全不同
+  // SeedVR：扩散式恢复 —— 同为视频超分能力，但形态和像素链路完全不同
   const sv = reg.byId['video-upscale-seedvr2-3b']
-  ok('SeedVR2 清单已注册', Boolean(sv))
+  ok('SeedVR 清单已注册', Boolean(sv))
   if (sv) {
-    eq('SeedVR2 capability 相同（同一个工具、同一个能力）', sv.capability, 'video.upscale')
-    eq('SeedVR2 tier=quality', sv.tier, 'quality')
-    eq('SeedVR2 尺寸来源仍是 factor', sv.upscale.sizing, 'factor')
-    eq('SeedVR2 默认倍率 2', sv.upscale.factor, 2)
-    eq('SeedVR2 分块归属 = internal（自带跨帧时间窗）', sv.upscale.chunking, 'internal')
-    ok('SeedVR2 priority<0（比像素链路贵，不做隐式默认）', sv.priority < 0, String(sv.priority))
-    ok('SeedVR2 仍然不声明 resolutionLock', sv.resolutionLock === undefined)
+    eq('SeedVR capability 相同（同一个工具、同一个能力）', sv.capability, 'video.upscale')
+    eq('SeedVR tier=quality', sv.tier, 'quality')
+    eq('SeedVR 尺寸来源仍是 factor', sv.upscale.sizing, 'factor')
+    eq('SeedVR 默认倍率 2', sv.upscale.factor, 2)
+    eq('SeedVR 分块归属 = internal（自带跨帧时间窗）', sv.upscale.chunking, 'internal')
+    ok('SeedVR priority<0（比像素链路贵，不做隐式默认）', sv.priority < 0, String(sv.priority))
+    ok('SeedVR 仍然不声明 resolutionLock', sv.resolutionLock === undefined)
     // 三个资产槽之外还要看**图**：它必须**进采样器**（这是与 U3 的本质差别）
     const sg = sv.graph
-    ok('SeedVR2 图里有 KSampler（进采样器，不是纯像素链路）',
+    ok('SeedVR 图里有 KSampler（进采样器，不是纯像素链路）',
       Object.values(sg).some((n) => n.class_type === 'KSampler'))
-    eq('SeedVR2 一步推理（steps=1 / denoise=1）',
+    eq('SeedVR 一步推理（steps=1 / denoise=1）',
       `${sg['9'].inputs.steps}/${sg['9'].inputs.denoise}`, '1/1')
-    eq('SeedVR2 交付尺寸直接喂模型（ImageScale = out_width/out_height）',
+    eq('SeedVR 交付尺寸直接喂模型（ImageScale = out_width/out_height）',
       JSON.stringify(sv.params.out_width.to) + JSON.stringify(sv.params.out_height.to),
       JSON.stringify({ node: '3', field: 'width' }) + JSON.stringify({ node: '3', field: 'height' }))
-    eq('SeedVR2 音轨不进模型（源 → CreateVideo 直连）',
+    eq('SeedVR 音轨不进模型（源 → CreateVideo 直连）',
       JSON.stringify(sg['12'].inputs.audio), JSON.stringify(['2', 1]))
-    eq('SeedVR2 两个资产槽（DiT + VAE）', Object.keys(sv.assets).sort().join(','), 'seedvr2_dit,seedvr2_vae')
-    ok('SeedVR2 requiresNodes 覆盖原生链路',
-      ['UNETLoader', 'VAELoader', 'SeedVR2Preprocess', 'SeedVR2Conditioning', 'KSampler', 'VAEDecodeTiled', 'SeedVR2PostProcessing']
+    eq('SeedVR 两个资产槽（DiT + VAE）', Object.keys(sv.assets).sort().join(','), 'seedvr2_dit,seedvr2_vae')
+    ok('SeedVR requiresNodes 覆盖原生链路',
+      ['UNETLoader', 'VAELoader', 'SeedVRPreprocess', 'SeedVRConditioning', 'KSampler', 'VAEDecodeTiled', 'SeedVRPostProcessing']
         .every((n) => sv.requiresNodes.includes(n)), JSON.stringify(sv.requiresNodes))
     // chunking=internal 的真实效果：像素-帧超线也不自动切（只告警）
     const bigChunk = planUpscaleChunks({ frames: 400, deliveryW: 4032, deliveryH: 2304, chunking: sv.upscale.chunking })
-    eq('SeedVR2 超像素-帧线也不自动分块', bigChunk.frameLimit, 0)
+    eq('SeedVR 超像素-帧线也不自动分块', bigChunk.frameLimit, 0)
     ok('…但会如实告警', bigChunk.warnings.length > 0, JSON.stringify(bigChunk.warnings))
     // 编译出来的图：交付尺寸注入到节点 3，且通用切口接得上
     const cg = buildGraphFromManifest(sv, { mode: null, source_video: 'in.mp4', out_width: 2688, out_height: 1536, prefix: 'x/y' })
     eq('编译图 13 节点', Object.keys(cg).length, 13)
     eq('交付尺寸注入节点 3', `${cg['3'].inputs.width}×${cg['3'].inputs.height}`, '2688×1536')
     const cs = sliceUpscaleGraph(cg, { start: 0, frames: 56, fps: 24 })
-    eq('种 SeedVR2 图也能被切片（帧入口是 ImageScale）',
+    eq('种 SeedVR 图也能被切片（帧入口是 ImageScale）',
       JSON.stringify(cs['3'].inputs.image), JSON.stringify(['900', 0]))
   }
 

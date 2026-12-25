@@ -22,7 +22,7 @@
       "inputs": {
         "profile": "dashscope",
         "prompt": "",
-        "model": "happywan",
+        "model": "跟随插件设置 / auto",
         "mode": "参考素材 / reference",
         "resolution": "720P",
         "ratio": "adaptive",

@@ -7,7 +7,7 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考生成视频（Pika 4 步 · fast）",
+  "displayName": "MiniMax 参考生成视频（Pika 4 步 · fast）",
   "description": "r2v 的 Pika 适配器 4 步 fast 变体（832 长边 / lcm + 自拟 4 值 sigma / BlockSparseAttention sol-attn）。官方 Pika 只有 6 步 7 值 schedule，4 步属实验清单。",
   "output": {
     "mediaType": "video",
@@ -43,7 +43,7 @@
       "kind": "lora",
       "default": "pika_h3_flex_ref2va_v1_bf16.safetensors",
       "env": "DSH_SVS_H3_LORA_PIKA",
-      "label": "Pika H3 Flex 6 步适配器（ref2va, bf16, strength 1.0）"
+      "label": "Pika Flex 6 步适配器（ref2va, bf16, strength 1.0）"
     }
   },
   "graph": {

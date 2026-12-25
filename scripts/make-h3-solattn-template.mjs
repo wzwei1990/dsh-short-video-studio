@@ -100,9 +100,9 @@ for (const spec of SPECS) {
   m.id = spec.out.replace(/\.json$/, '')
   const isI2v = m.capability === 'video.image2video'
   m.displayName = isI2v
-    ? 'MiniMax H3 首末帧·链式续接（PDD + 原生块稀疏）'
-    : 'MiniMax H3 参考视频·链式续接（PDD + 原生块稀疏）'
-  m.description = `${isI2v ? 'MiniMax H3 首末帧' : 'MiniMax H3 参考视频'} · 链式续接 + PDD 8 步 + 原生 BlockSparseAttention（sol-attn）。由 scripts/make-h3-solattn-template.mjs 生成，请勿手改。`
+    ? 'MiniMax 首末帧·链式续接（PDD + 原生块稀疏）'
+    : 'MiniMax 参考视频·链式续接（PDD + 原生块稀疏）'
+  m.description = `${isI2v ? 'MiniMax 首末帧' : 'MiniMax 参考视频'} · 链式续接 + PDD 8 步 + 原生 BlockSparseAttention（sol-attn）。由 scripts/make-h3-solattn-template.mjs 生成，请勿手改。`
   m.note = spec.note
 
   const text = JSON.stringify(m, null, 2) + '\n'

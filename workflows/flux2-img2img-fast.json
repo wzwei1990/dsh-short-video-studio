@@ -3,8 +3,8 @@
   "version": 1,
   "capability": "image.image2image",
   "runner": "comfyui",
-  "displayName": "FLUX.2 图生图（参考图）（调试 0.5MP·8 步 Turbo LoRA）",
-  "description": "本地 FLUX.2 dev 参考图生图：参考图经 ReferenceLatent 作为图像条件，prompt 描述改动。三档差「参考图预算 + 步数」：fast 另有 FLUX.2-Turbo LoRA（8 步）。",
+  "displayName": "FLUX 图生图（参考图）（调试 0.5MP·8 步 Turbo LoRA）",
+  "description": "本地 FLUX dev 参考图生图：参考图经 ReferenceLatent 作为图像条件，prompt 描述改动。三档差「参考图预算 + 步数」：fast 另有 FLUX-Turbo LoRA（8 步）。",
   "note": "**输出尺寸跟随参考图**（先按档位预算缩放到 ≤refBudget，再取该尺寸建 latent）——与 i2i 的通用口径一致，显式 width/height 不注入。参考图预算：fast 0.5MP / balanced 1MP / quality 2MP。",
   "tier": "fast",
   "group": "flux2-img2img",
@@ -19,25 +19,25 @@
       "kind": "checkpoint",
       "default": "flux2_dev_fp8mixed.safetensors",
       "env": "DSH_SVS_FLUX_MODEL",
-      "label": "FLUX.2 UNet"
+      "label": "FLUX UNet"
     },
     "clip": {
       "kind": "clip",
       "default": "mistral_3_small_flux2_bf16.safetensors",
       "env": "DSH_SVS_FLUX_CLIP",
-      "label": "FLUX.2 CLIP"
+      "label": "FLUX CLIP"
     },
     "vae": {
       "kind": "vae",
       "default": "full_encoder_small_decoder.safetensors",
       "env": "DSH_SVS_FLUX2_II_VAE",
-      "label": "FLUX.2 图生图 VAE"
+      "label": "FLUX 图生图 VAE"
     },
     "turbo_lora": {
       "kind": "lora",
       "default": "Flux_2-Turbo-LoRA_comfyui.safetensors",
       "env": "DSH_SVS_FLUX2_TURBO_LORA",
-      "label": "FLUX.2 Turbo LoRA（fast 档）"
+      "label": "FLUX Turbo LoRA（fast 档）"
     }
   },
   "graph": {

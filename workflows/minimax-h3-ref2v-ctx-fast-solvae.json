@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考视频·链式续接（fast + Sol-H3-VAE 实验）",
-  "description": "实验清单：标准 fast 档（turbo 4 步 + res_multistep + shift 12/3），只把 VAEDecode 的解码器换成 Sol-H3-VAE（24 层蒸馏非因果解码器）。需要 ComfyUI >= v0.44.0 且 models/vae/sol_h3_vae.safetensors 就位；参考图 / Motion Context 的编码仍走原 H3 视频 VAE。",
+  "displayName": "MiniMax 参考视频·链式续接（fast + Sol-VAE 实验）",
+  "description": "实验清单：标准 fast 档（turbo 4 步 + res_multistep + shift 12/3），只把 VAEDecode 的解码器换成 Sol-VAE（24 层蒸馏非因果解码器）。需要 ComfyUI >= v0.44.0 且 models/vae/sol_h3_vae.safetensors 就位；参考图 / Motion Context 的编码仍走原 视频 VAE。",
   "output": {
     "mediaType": "video",
     "hasAudio": true
@@ -49,7 +49,7 @@
       "kind": "vae",
       "default": "sol_h3_vae.safetensors",
       "env": "DSH_SVS_H3_SOL_VAE",
-      "label": "Sol-H3-VAE（蒸馏非因果解码器，仅解码）"
+      "label": "Sol-VAE（蒸馏非因果解码器，仅解码）"
     }
   },
   "graph": {
@@ -455,6 +455,6 @@
   "group": "minimax-h3-ref2v-ctx",
   "tier": "fast",
   "estSeconds": 21,
-  "note": "实验：标准 fast 4 步（turbo LoRA + res_multistep + shift 12/3）只换解码器为 Sol-H3-VAE；采样侧不动。实测（本机 80GB / 832x480 / 124f）：VAEDecode 4.16s -> 2.12s（1.96x，-49%），整镜 22.8s -> 20.4s（-10.5%）；PSNR 37.3dB / SSIM 0.974（h264 输出互比），同帧锐度 262.6 -> 291.2。",
+  "note": "实验：标准 fast 4 步（turbo LoRA + res_multistep + shift 12/3）只换解码器为 Sol-VAE；采样侧不动。实测（本机 80GB / 832x480 / 124f）：VAEDecode 4.16s -> 2.12s（1.96x，-49%），整镜 22.8s -> 20.4s（-10.5%）；PSNR 37.3dB / SSIM 0.974（h264 输出互比），同帧锐度 262.6 -> 291.2。",
   "priority": -100
 }

@@ -7,8 +7,8 @@
     5
   ],
   "runner": "comfyui",
-  "displayName": "MiniMax H3 参考绑定 · 8 步平衡档（lightx2v 8-step 768p）",
-  "description": "MiniMax H3 参考绑定视频 · **链式续接**：消费上一镜的服务端 latent（画质无损、无需上传），画面逐帧钉住上一镜结尾、音频从接缝继续。同场景续接镜专用——跨场景请用普通实现。",
+  "displayName": "MiniMax 参考绑定 · 8 步平衡档（lightx2v 8-step 768p）",
+  "description": "MiniMax 参考绑定视频 · **链式续接**：消费上一镜的服务端 latent（画质无损、无需上传），画面逐帧钉住上一镜结尾、音频从接缝继续。同场景续接镜专用——跨场景请用普通实现。",
   "output": {
     "mediaType": "video",
     "hasAudio": true

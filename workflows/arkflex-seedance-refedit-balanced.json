@@ -1,0 +1,156 @@
+{
+  "id": "arkflex-seedance-refedit-balanced",
+  "version": 1,
+  "capability": "video.edit",
+  "runner": "comfyui",
+  "tier": "balanced",
+  "group": "arkflex-seedance-edit",
+  "displayName": "方舟 Seedance · 视频编辑（参考图替换人物 / 去水印，720p）",
+  "description": "ArkFlex ArkVideo（profile=standard，默认模型由 ArkFlex 设置决定，mode=视频编辑 / edit）· balanced 档：当前方舟默认 Seedance 模型 的 720p 档（画布长边 1344；节点对 2.6 也会至少用 720p），与 fast 在分辨率上等价，保留该档位方便与其它能力的档位习惯一致。 源视频由 Studio 上传到 ComfyUI input，注入 ArkFlex ArkVideo.ref_video_path → 节点内部经 OpenList 内容寻址上传并复用 → 签名直链；参考人物图经 LoadImage → ref_image1..3。节点自动发送 omni_reference_task_type=edit、ratio=adaptive、duration=-1、watermark=false。",
+  "requiresNodes": [
+    "ArkVideo",
+    "SaveVideo",
+    "LoadImage"
+  ],
+  "output": {
+    "mediaType": "video",
+    "hasAudio": true
+  },
+  "params": {
+    "prompt": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "prompt"
+      }
+    },
+    "width": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "width"
+      }
+    },
+    "height": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "height"
+      }
+    },
+    "length": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "length"
+      }
+    },
+    "fps": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "fps"
+      },
+      "default": 24
+    },
+    "seed": {
+      "inject": "scalar",
+      "to": {
+        "node": "1",
+        "field": "seed"
+      }
+    },
+    "prefix": {
+      "inject": "scalar",
+      "to": {
+        "node": "2",
+        "field": "filename_prefix"
+      }
+    },
+    "source_video": {
+      "inject": "video",
+      "via": "field",
+      "to": {
+        "node": "1",
+        "field": "ref_video_path"
+      }
+    },
+    "refs": {
+      "inject": "image",
+      "via": "node",
+      "node": "LoadImage",
+      "to": {
+        "node": "1",
+        "field": "ref_image${i+1}"
+      },
+      "max": 3
+    }
+  },
+  "modes": {
+    "balanced": {
+      "longSide": 1344
+    }
+  },
+  "resolution": {
+    "policy": "aspect-ratio",
+    "snap": 32,
+    "longSide": 1344
+  },
+  "constraints": {
+    "aspectRatios": [
+      "9:16",
+      "16:9",
+      "4:3",
+      "1:1",
+      "3:4",
+      "21:9"
+    ],
+    "maxDurationFrames": 720,
+    "supportsSubtitles": false,
+    "minSeconds": 4,
+    "maxSeconds": 30
+  },
+  "note": "方舟 Seedance 视频编辑（balanced 档）：待编辑视频 4–30 秒；ratio 必须 adaptive、duration 必须 -1；输出自动保持源视频宽高比与时长。当前方舟默认 Seedance 模型 仅支持 720p/1080p：fast 与 balanced 实际均为 720p，quality 为 1080p。源视频走 ref_video_path → ArkFlex OpenList 内容寻址复用；参考人物图走 ref_image1..3。watermark=false，并在提示词中要求去掉源片水印。",
+  "priority": 10,
+  "graph": {
+    "1": {
+      "class_type": "ArkVideo",
+      "inputs": {
+        "profile": "standard",
+        "prompt": "",
+        "model": "跟随插件设置 / auto",
+        "mode": "视频编辑 / edit",
+        "resolution": "720p",
+        "ratio": "adaptive",
+        "duration": -1,
+        "width": 0,
+        "height": 0,
+        "length": 0,
+        "fps": 24,
+        "generate_audio": true,
+        "output_format": "mp4",
+        "base_url_override": "",
+        "api_key_override": "",
+        "seed": -1,
+        "watermark": false,
+        "timeout": 1800,
+        "poll_seconds": 2,
+        "extra_json": "",
+        "custom_model": "",
+        "ref_video_path": "",
+        "ref_video_url": ""
+      }
+    },
+    "2": {
+      "class_type": "SaveVideo",
+      "inputs": {
+        "video": [
+          "1",
+          0
+        ],
+        "filename_prefix": "arkflex/edit",
+        "format": "auto"
+      }
+    }
+  }
+}
