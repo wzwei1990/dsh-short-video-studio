@@ -6,7 +6,7 @@
   "tier": "fast",
   "group": "happywan",
   "displayName": "HappyWan（阿里云百炼） · 参考生视频（480P）",
-  "description": "阿里云百炼 HappyWan 参考生视频，480P（fast 档别名）。走业务空间/套餐专属域名 + 异步任务；输出固定 24fps；首尾帧与参考素材按官方规则互斥（这里按能力拆成不同清单）。",
+  "description": "阿里云百炼 HappyWan 参考生视频，480P（fast 档别名）。走业务空间/套餐专属域名 + 异步任务；输出固定 24fps；首尾帧与参考素材按官方规则互斥（这里按能力拆成不同清单）。 可选 source_video：画布视频节点 → Studio 上传到 ComfyUI input → ArkFlex HappyWanVideo.ref_video_path → OpenList 上传百度网盘换签名直链（reference_video）；参考图仍走 refs→ref_image1..3。",
   "requiresNodes": [
     "HappyWanVideo",
     "SaveVideo",
@@ -39,7 +39,8 @@
         "api_key_override": "",
         "poll_seconds": 10,
         "timeout": 1800,
-        "extra_json": ""
+        "extra_json": "",
+        "ref_video_path": ""
       }
     },
     "2": {
@@ -107,6 +108,14 @@
         "field": "ref_image${i+1}"
       },
       "max": 3
+    },
+    "source_video": {
+      "inject": "video",
+      "via": "field",
+      "to": {
+        "node": "1",
+        "field": "ref_video_path"
+      }
     }
   },
   "modes": {
