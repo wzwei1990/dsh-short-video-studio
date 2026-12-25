@@ -6,7 +6,7 @@
   "tier": "quality",
   "group": "sand-magi2",
   "displayName": "Sand AI Magi · 参考素材生视频",
-  "description": "Sand AI（magi-2）参考素材生视频（参考图 + 可选参考视频/音频），走方舟兼容接口。云 API 实现：无档位梯度，只挂 quality 一档。节点的 ref_image1..3 三个口每个都能接批次，服务端单任务上限 10 张参考图。",
+  "description": "Sand AI（magi-2）参考素材生视频（参考图 + 可选参考视频/音频），走方舟兼容接口。云 API 实现：无档位梯度，只挂 quality 一档。节点的 ref_image1..3 三个口每个都能接批次，服务端单任务上限 10 张参考图。 可选 source_video：画布视频节点 → Studio 上传 ComfyUI input → SandVideo.ref_video_path → ArkFlex 共享 OpenList 内容寻址上传并复用 → 签名 HTTPS 直链作为 reference_video；参考图仍走 refs→ref_image1..3。",
   "requiresNodes": [
     "SandVideo",
     "SaveVideo"
@@ -38,7 +38,8 @@
         "watermark": false,
         "timeout": 900,
         "poll_seconds": 3,
-        "extra_json": ""
+        "extra_json": "",
+        "ref_video_path": ""
       }
     },
     "2": {
@@ -112,6 +113,14 @@
       "to": {
         "node": "2",
         "field": "filename_prefix"
+      }
+    },
+    "source_video": {
+      "inject": "video",
+      "via": "field",
+      "to": {
+        "node": "1",
+        "field": "ref_video_path"
       }
     }
   },
