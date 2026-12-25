@@ -6,7 +6,7 @@
   "tier": "quality",
   "group": "sand-magi2",
   "displayName": "Sand AI Magi · 参考素材生视频",
-  "description": "Sand AI（magi-2）参考素材生视频（参考图 + 可选参考视频/音频），走方舟兼容接口。云 API 实现：无档位梯度，只挂 quality 一档。节点的 ref_image1..3 三个口每个都能接批次，服务端单任务上限 10 张参考图。 可选 source_video：画布视频节点 → Studio 上传 ComfyUI input → SandVideo.ref_video_path → ArkFlex 共享 OpenList 内容寻址上传并复用 → 签名 HTTPS 直链作为 reference_video；参考图仍走 refs→ref_image1..3。",
+  "description": "Sand AI Magi-2（magi-2）参考素材生视频（参考图 + 可选参考视频），走方舟兼容接口；无档位梯度，只挂 quality 一档。参考图经 ref_image1..3（每口可接批次，服务端上限 10 张）；可选 source_video：画布视频节点 → Studio 上传 ComfyUI input → SandVideo.ref_video_path → ArkFlex 共享 OpenList 内容寻址上传并复用 → 签名 HTTPS 直链作为 reference_video。最新文档：ratio 支持固定比例/adaptive，duration 支持 4–30 秒或 -1；本清单按画布比例显式给 ratio、按时长给 length。",
   "requiresNodes": [
     "SandVideo",
     "SaveVideo"
@@ -36,8 +36,8 @@
         "api_key_override": "",
         "seed": -1,
         "watermark": false,
-        "timeout": 900,
-        "poll_seconds": 3,
+        "timeout": 1800,
+        "poll_seconds": 10,
         "extra_json": "",
         "ref_video_path": ""
       }
@@ -148,6 +148,6 @@
     "minSeconds": 4,
     "maxSeconds": 30
   },
-  "note": "参考素材模式（role=reference_image）：节点只有 ref_image1..3 三个图槽（清单字段写 ref_image${i+1}，因为 refs 循环的 ${i} 是 0 起），每槽可接批次（ImageBatch 链）按帧展开；服务端单任务上限 10 张，超过在提交前报错。首帧 / 首尾帧与参考素材在 Magi 侧互斥，本清单固定走参考素材。参考视频/音频需先上传成 asset://（节点内 ref_video_path / ref_audio_path），本清单不注入这两项。交付 1080p（短边 1080）跟画布比例走，清单按 32 对齐记 1920×1088 / 1088×1920，与成片差 ≤8px。需要组织余额。",
+  "note": "参考素材模式（role=reference_image）：节点只有 ref_image1..3 三个图槽（清单字段写 ref_image${i+1}，因为 refs 循环的 ${i} 是 0 起），每槽可接批次（ImageBatch 链）按帧展开；服务端单任务上限 10 张，超过在提交前报错。首帧 / 首尾帧与参考素材在 Magi 侧互斥，本清单固定走参考素材。服务端最新上限：参考图 ≤10 张；参考视频 ≤5 段、每段 2–30 秒且合计 ≤30 秒；参考音频 ≤5 段、合计 ≤30 秒；提示词 ≤15,000 字符。本地参考视频由 source_video 注入 ref_video_path，经 ArkFlex 共享 OpenList 内容寻址复用后传签名 HTTPS 直链；本清单暂不注入参考音频（需在 SandVideo 节点单独配置或后续扩展）。Sand Ark 兼容接口的 omni_reference_task_type 只支持 auto，本清单不发送该字段；没有独立 edit 类型。交付固定 1080p，画布比例 9:16 时输出 1088×1920 附近（按 32 对齐记录，与成片差 ≤8px）。ratio=adaptive / duration=-1 可在 SandVideo 节点上直接选择，本清单为了与镜头时长/画布比例一致仍显式传比例与秒数。结果 video_url 有效 1 小时；任务创建非幂等，超时重发可能重复计费。需要组织余额。",
   "priority": 0
 }
